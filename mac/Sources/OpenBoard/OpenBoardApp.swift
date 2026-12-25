@@ -48,6 +48,9 @@ struct OpenBoardApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         DockIcon.follow(Launch.defaults)
+        #if TEST_TOOLS
+        LockRemote.runIfRequested()
+        #endif
     }
 
     /// Not while the data is being converted, and not by accident while the recovery key is on screen and

@@ -14,7 +14,7 @@ use crate::attachments;
 use crate::convert::{self, Originals};
 use crate::encryption::{self, StoreKey, decrypt_store};
 use crate::error::CoreError;
-use crate::keychain::{self, Items, Slot, SystemItems};
+use crate::keychain::{self, Found, Items, Slot, SystemItems};
 use crate::keys::{change_password, forget_password, protect_store, recover_store, unlock_store};
 use crate::sealed::FileKey;
 
@@ -291,6 +291,15 @@ fn in_use() -> CoreError {
     CoreError::invalid("Another OpenBoard already has this data unlocked.")
 }
 
+/// macOS gives the key only to the build that saved it, and an agent's MCP server from before an update
+/// is still the old one.
+fn from_another_build() -> CoreError {
+    CoreError::invalid(
+        "OpenBoard is unlocked, but this openboard command can't read its key, as happens after an update. \
+         Restart the agent (or whatever started the command), then try again.",
+    )
+}
+
 /// A store as the command and agents open it.
 pub(crate) struct Access {
     pub store: Arc<ProjectStore>,
@@ -307,7 +316,11 @@ impl Access {
     fn open_with(items: &dyn Items, path: &str) -> Result<Self, CoreError> {
         let (store, is_protected) = match ProjectStore::open(path.to_string()) {
             Err(CoreError::Locked) if is_unlocked(path)? => {
-                let key = keychain::read(items, Slot::Unlocked, path)?.ok_or(CoreError::Locked)?;
+                let key = match keychain::find(items, Slot::Unlocked, path)? {
+                    Found::Key(key) => key,
+                    Found::Closed => return Err(from_another_build()),
+                    Found::Nothing => return Err(CoreError::Locked),
+                };
                 (ProjectStore::open_encrypted(path, &key)?, true)
             }
             opened => (opened?, false),
@@ -418,6 +431,18 @@ mod tests {
         fixture.lock.unlock(PASSWORD.to_string()).unwrap();
         drop(fixture.lock.state().as_mut().unwrap().marker.take());
         assert!(!fixture.items.is_empty());
+        assert!(matches!(fixture.agent().err(), Some(CoreError::Locked)));
+    }
+
+    #[test]
+    fn an_agent_from_before_an_update_is_told_to_restart() {
+        let (fixture, _) = Fixture::protected();
+        fixture.lock.unlock(PASSWORD.to_string()).unwrap();
+        fixture.items.close();
+        let told = fixture.agent().err().unwrap();
+        assert!(!matches!(told, CoreError::Locked) && told.to_string().contains("Restart"), "{told}");
+
+        fixture.lock.lock().unwrap();
         assert!(matches!(fixture.agent().err(), Some(CoreError::Locked)));
     }
 

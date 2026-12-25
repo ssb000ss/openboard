@@ -39,10 +39,17 @@ const WOULD_PROMPT: i32 = -25308;
 #[cfg(target_os = "macos")]
 const OTHER_OWNER: i32 = -25244;
 
+/// What reading an item found.
+pub(crate) enum Found<Key> {
+    Key(Key),
+    /// There is an item, but this program may not read it.
+    Closed,
+    Nothing,
+}
+
 /// Where the items live: the system's password store, or a stand-in in tests.
 pub(crate) trait Items: Send + Sync {
-    /// `None` when there is no item, or none this program may read.
-    fn read(&self, slot: Slot, id: &str) -> Result<Option<Vec<u8>>, CoreError>;
+    fn read(&self, slot: Slot, id: &str) -> Result<Found<Vec<u8>>, CoreError>;
     /// Replaces the item, whoever made it.
     fn write(&self, slot: Slot, id: &str, key: &[u8]) -> Result<(), CoreError>;
     fn delete(&self, slot: Slot, id: &str) -> Result<(), CoreError>;
@@ -52,15 +59,15 @@ pub(crate) struct SystemItems;
 
 /// macOS lets only the program that made an item read it. Without an Apple developer certificate that
 /// means this exact build: after an update the item is there but closed, and reading it would ask for
-/// the login password. So prompts are off (an agent's command must never show one), a closed item
-/// counts as none, and saving the key again replaces the item instead of changing it.
+/// the login password. So prompts are off (an agent's command must never show one), and saving the key again replaces the item instead of changing it.
 #[cfg(target_os = "macos")]
 impl Items for SystemItems {
-    fn read(&self, slot: Slot, id: &str) -> Result<Option<Vec<u8>>, CoreError> {
+    fn read(&self, slot: Slot, id: &str) -> Result<Found<Vec<u8>>, CoreError> {
         let _quiet = SecKeychain::disable_user_interaction().map_err(failed)?;
         match passwords::get_generic_password(slot.service(), id) {
-            Ok(key) => Ok(Some(key)),
-            Err(error) if [NOT_FOUND, AUTH_FAILED, WOULD_PROMPT].contains(&error.code()) => Ok(None),
+            Ok(key) => Ok(Found::Key(key)),
+            Err(error) if error.code() == NOT_FOUND => Ok(Found::Nothing),
+            Err(error) if [AUTH_FAILED, WOULD_PROMPT].contains(&error.code()) => Ok(Found::Closed),
             Err(error) => Err(failed(error)),
         }
     }
@@ -94,10 +101,10 @@ fn delete_with_system_tool(slot: Slot, id: &str) -> Result<(), CoreError> {
 
 #[cfg(not(target_os = "macos"))]
 impl Items for SystemItems {
-    fn read(&self, slot: Slot, id: &str) -> Result<Option<Vec<u8>>, CoreError> {
+    fn read(&self, slot: Slot, id: &str) -> Result<Found<Vec<u8>>, CoreError> {
         match keyring::Entry::new(slot.service(), id).and_then(|entry| entry.get_secret()) {
-            Ok(key) => Ok(Some(key)),
-            Err(keyring::Error::NoEntry) => Ok(None),
+            Ok(key) => Ok(Found::Key(key)),
+            Err(keyring::Error::NoEntry) => Ok(Found::Nothing),
             Err(error) => Err(failed(error)),
         }
     }
@@ -119,10 +126,21 @@ pub(crate) fn write(items: &dyn Items, slot: Slot, path: &str, key: &StoreKey) -
     items.write(slot, &store_id(path)?, key.as_bytes())
 }
 
+/// The saved key of the store at `path`.
+pub(crate) fn find(items: &dyn Items, slot: Slot, path: &str) -> Result<Found<StoreKey>, CoreError> {
+    Ok(match items.read(slot, &store_id(path)?)? {
+        Found::Key(key) => Found::Key(StoreKey::from_bytes(&Zeroizing::new(key))?),
+        Found::Closed => Found::Closed,
+        Found::Nothing => Found::Nothing,
+    })
+}
+
 /// The saved key of the store at `path`, or `None` when there is none to read: ask for the password then.
 pub(crate) fn read(items: &dyn Items, slot: Slot, path: &str) -> Result<Option<StoreKey>, CoreError> {
-    let key = items.read(slot, &store_id(path)?)?.map(Zeroizing::new);
-    key.map(|key| StoreKey::from_bytes(&key)).transpose()
+    Ok(match find(items, slot, path)? {
+        Found::Key(key) => Some(key),
+        Found::Closed | Found::Nothing => None,
+    })
 }
 
 /// Removes the saved key; the password and the recovery key still open the store.
@@ -140,28 +158,40 @@ type Saved = std::collections::HashMap<(Slot, String), Vec<u8>>;
 /// A stand-in for the system's password store. Clones share their items.
 #[cfg(test)]
 #[derive(Clone, Default)]
-pub(crate) struct FakeItems(std::sync::Arc<std::sync::Mutex<Saved>>);
+pub(crate) struct FakeItems {
+    saved: std::sync::Arc<std::sync::Mutex<Saved>>,
+    is_closed: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
 
 #[cfg(test)]
 impl FakeItems {
     pub fn is_empty(&self) -> bool {
-        self.0.lock().unwrap().is_empty()
+        self.saved.lock().unwrap().is_empty()
+    }
+
+    /// From now on another build's items: they are there, but can't be read.
+    pub fn close(&self) {
+        self.is_closed.store(true, std::sync::atomic::Ordering::Relaxed);
     }
 }
 
 #[cfg(test)]
 impl Items for FakeItems {
-    fn read(&self, slot: Slot, id: &str) -> Result<Option<Vec<u8>>, CoreError> {
-        Ok(self.0.lock().unwrap().get(&(slot, id.to_string())).cloned())
+    fn read(&self, slot: Slot, id: &str) -> Result<Found<Vec<u8>>, CoreError> {
+        Ok(match self.saved.lock().unwrap().get(&(slot, id.to_string())) {
+            Some(_) if self.is_closed.load(std::sync::atomic::Ordering::Relaxed) => Found::Closed,
+            Some(key) => Found::Key(key.clone()),
+            None => Found::Nothing,
+        })
     }
 
     fn write(&self, slot: Slot, id: &str, key: &[u8]) -> Result<(), CoreError> {
-        self.0.lock().unwrap().insert((slot, id.to_string()), key.to_vec());
+        self.saved.lock().unwrap().insert((slot, id.to_string()), key.to_vec());
         Ok(())
     }
 
     fn delete(&self, slot: Slot, id: &str) -> Result<(), CoreError> {
-        self.0.lock().unwrap().remove(&(slot, id.to_string()));
+        self.saved.lock().unwrap().remove(&(slot, id.to_string()));
         Ok(())
     }
 }
