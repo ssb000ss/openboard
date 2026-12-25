@@ -8,7 +8,7 @@ enum Destination: Hashable {
 }
 
 enum ProjectTab: String, CaseIterable, Identifiable {
-    case overview, workItems, modules, labels
+    case overview, workItems, modules, labels, secrets
 
     var id: Self { self }
 
@@ -18,6 +18,7 @@ enum ProjectTab: String, CaseIterable, Identifiable {
         case .workItems: String(localized: "Board")
         case .modules: String(localized: "Modules")
         case .labels: String(localized: "Labels")
+        case .secrets: String(localized: "Secrets")
         }
     }
 }
@@ -231,6 +232,12 @@ final class AppModel {
     var isCreatingModule = false {
         didSet { if isCreatingModule { opened(.newModule) } }
     }
+    /// A sheet or question of the Secrets tab.
+    var secretsDialog: SecretsDialog? {
+        didSet { if secretsDialog != nil { opened(.secrets) } }
+    }
+    /// The projects' passwords and keys, in vaults of their own (`Secrets.swift`).
+    @ObservationIgnored let secrets: Secrets
     var errorMessage: String?
 
     init(store: ProjectStore, storePath: String, defaults: UserDefaults) {
@@ -238,6 +245,7 @@ final class AppModel {
         self.storePath = storePath
         self.defaults = defaults
         connectorHub = ConnectorHub(store: store, storePath: storePath)
+        secrets = Secrets(store: store, defaults: defaults)
         projects = attempt { try store.projects(includeArchived: false) } ?? []
         lastSpaceID = defaults.string(forKey: SettingKey.lastProjectID)
         if defaults.choice(SettingKey.launchPage, default: LaunchPage.lastProject) == .lastProject,
@@ -265,11 +273,17 @@ final class AppModel {
             signalSources.append(source)
         }
         watchOutsideChanges()
+        secrets.isEditing = { [weak self] in
+            if case .edit = self?.secretsDialog { true } else { false }
+        }
+        secrets.report = { [weak self] in self?.errorMessage = $0.userMessage }
+        secrets.closeDialog = { [weak self] in self?.secretsDialog = nil }
     }
 
     /// Ends everything that runs beside the window, before the store closes: connectors, and the look
     /// for outside changes. The model isn't used after this.
     func shutDown() async {
+        secrets.shutDown()
         watching?.cancel()
         if let termination { NotificationCenter.default.removeObserver(termination) }
         for source in signalSources { source.cancel() }
@@ -605,7 +619,7 @@ final class AppModel {
     enum Presentation {
         case commit, search, newTask, addLink, themeEditor, iconEditor, manageProjects, archive, projectSettings
         case projectDeletion, laneRename, laneDeletion, taskDeletion, moduleEditor, newModule, projectList
-        case connectorQuestion
+        case connectorQuestion, secrets
     }
 
     @ObservationIgnored private var isClosingPresentations = false
@@ -633,6 +647,7 @@ final class AppModel {
         if kept != .newModule { isCreatingModule = false }
         if kept != .projectList { isShowingProjectList = false }
         if kept != .connectorQuestion { connectorAsking = nil }
+        if kept != .secrets { secretsDialog = nil }
     }
 
     /// Something is open over the window (a sheet, a prompt, search), so a question waits its turn
@@ -642,7 +657,7 @@ final class AppModel {
             || iconEditorProjectID != nil || isManagingProjects || archiveProjectID != nil || projectBeingEdited != nil
             || projectPendingDeletion != nil || laneBeingRenamed != nil || lanePendingDeletion != nil
             || taskPendingDeletion != nil || moduleBeingEdited != nil || isCreatingModule || isShowingProjectList
-            || connectorAsking != nil || errorMessage != nil
+            || connectorAsking != nil || secretsDialog != nil || errorMessage != nil
     }
 
     /// Runs a store call. A failure is shown to the user (`errorMessage`) and returns nil, so callers

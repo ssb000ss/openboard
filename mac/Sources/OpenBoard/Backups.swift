@@ -37,6 +37,7 @@ enum Backups {
             let encrypted = model.store.isEncrypted()
             let file = folder.appending(path: "OpenBoard \(stamp).\(encrypted ? encryptedExtension : "json")")
             try model.store.writeExport(file: file.path, projectId: nil, encrypted: encrypted)
+            try model.store.backUpVaults()
             model.defaults.set(Date.now.timeIntervalSince1970, forKey: SettingKey.lastBackupAt)
             prune(folder)
             backUpAttachments(model: model)

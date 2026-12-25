@@ -100,6 +100,14 @@ struct PaletteCommand: Identifiable {
                     model.projectTab = .workItems
                 })
             }
+            if model.openSecrets != nil {
+                commands.append(PaletteCommand(id: "new-secret", title: String(localized: "New Secret Entry…"), symbol: "key", shortcut: "⌥⌘N",
+                                               keywords: String(localized: "password key create")) { $0.newSecret() })
+            }
+            if !model.secrets.opened.isEmpty {
+                commands.append(PaletteCommand(id: "lock-secrets", title: String(localized: "Lock Secrets"), symbol: "lock", shortcut: "⇧⌘L",
+                                               keywords: String(localized: "password key")) { $0.secrets.lockAll() })
+            }
             if case .project = model.destination {
                 for lane in model.lanes {
                     let isFolded = model.isFolded(lane)

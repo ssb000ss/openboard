@@ -126,6 +126,7 @@ struct ContentView: View {
             ProjectSettingsView(model: model, project: edited.project)
         }
         .modifier(PlanningEditors(model: model))
+        .modifier(SecretsDialogs(model: model))
         .modifier(ProjectPrompts(model: model))
         .modifier(LanePrompts(model: model))
         .modifier(TaskAndErrorPrompts(model: model))
@@ -431,7 +432,7 @@ private struct ProjectPrompts: ViewModifier {
             ) { project in
                 Button("Delete Project", role: .destructive) { model.deleteProject(project) }
             } message: { _ in
-                Text("Its lanes, labels, modules, and tasks are deleted too. You can’t undo this.")
+                Text("Its lanes, labels, modules, tasks, and secrets are deleted too. You can’t undo this.")
             }
     }
 }

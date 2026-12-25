@@ -248,3 +248,23 @@
 "Attachment '%@' has an invalid size (%@ bytes)." = "У вложения «%1$@» неправильный размер (%2$@ байт).";
 "Cycle '%@' belongs to a project that is not in the file." = "Цикл «%1$@» относится к проекту, которого нет в файле.";
 "Cycle name" = "Название цикла";
+
+/* Secrets of a project */
+"A group can't go into itself." = "Группу нельзя переместить в неё саму.";
+"A key file has something in it and is at most 1 MB." = "Файл-ключ не может быть пустым или больше 1 МБ.";
+"Give each field a name." = "Дайте название каждому полю.";
+"Give it a title." = "Введите название записи.";
+"Give the group a name." = "Введите название группы.";
+"Secrets need a data file on the disk." = "Для доступов нужен файл данных на диске.";
+"That isn't a key for one-time codes. Paste the key or the otpauth:// address the site shows." = "Это не ключ для одноразовых кодов. Вставьте ключ или адрес otpauth://, который показывает сайт.";
+"That's too much for a project's secrets: they take at most 64 MB." = "Слишком много данных: доступы проекта занимают не больше 64 МБ.";
+"The key file isn't there any more." = "Файла-ключа больше нет на прежнем месте.";
+"The secrets changed on the disk. Lock and unlock them, then try again." = "Доступы изменились на диске. Заблокируйте и снова откройте их, затем повторите.";
+"There is a file with this name already. Choose another name." = "Файл с таким именем уже есть. Выберите другое имя.";
+"There is a group with this name already." = "Группа с таким названием уже есть.";
+"These secrets are locked." = "Эти доступы заблокированы.";
+"This project has no secrets yet." = "В этом проекте пока нет доступов.";
+"This project has secrets already." = "В этом проекте уже есть доступы.";
+"Wrong password or key file." = "Неверный пароль или файл-ключ.";
+"The file with the secrets is damaged. Restore it from a backup." = "Файл с доступами повреждён. Восстановите его из резервной копии.";
+"Couldn't write the secrets: %@" = "Не удалось записать доступы: %1$@";

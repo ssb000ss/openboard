@@ -280,7 +280,7 @@ impl ProjectStore {
         };
         attachments::remove_files_best_effort(self.attachments_dir.as_deref(), &keys);
         self.forget_opened(&keys);
-        Ok(())
+        self.delete_vault(&id)
     }
 
     /// The project's lanes in board order; the backlog comes first.

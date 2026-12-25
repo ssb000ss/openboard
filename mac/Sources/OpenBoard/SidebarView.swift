@@ -281,7 +281,7 @@ struct SidebarRow: View {
 
     /// A tap target with a button's accessibility, not a `Button`: a button brings its own keyboard
     /// focus view and focus ring, about 80 KB a row, and the sidebar rebuilds its rows on every
-    /// project switch. (⌘1 to ⌘4 and the Go menu reach the same places from the keyboard.)
+    /// project switch. (⌘1 to ⌘5 and the Go menu reach the same places from the keyboard.)
     var body: some View {
         label
             .onTapGesture(perform: action)
@@ -354,6 +354,7 @@ extension ProjectTab {
         case .overview: "square.grid.2x2"
         case .workItems: "square.stack.3d.up"
         case .labels: "tag"
+        case .secrets: "key"
         case .modules: "shippingbox"
         }
     }

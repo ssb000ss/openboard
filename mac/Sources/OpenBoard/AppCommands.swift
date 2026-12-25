@@ -70,6 +70,13 @@ struct AppCommands: Commands {
             .keyboardShortcut("a", modifiers: [.command, .option, .shift])
             .disabled(focusedModule == nil)
             Divider()
+            Button("New Secret Entry…") { model?.newSecret() }
+                .keyboardShortcut("n", modifiers: [.command, .option])
+                .disabled(model?.openSecrets == nil)
+            Button("Lock Secrets") { model?.secrets.lockAll() }
+                .keyboardShortcut("l", modifiers: [.command, .shift])
+                .disabled(model?.secrets.opened.isEmpty != false)
+            Divider()
             Button("Export Project…") { withSpace { DataTransfer.exportProject($1, from: $0) } }
                 .keyboardShortcut("e", modifiers: [.command, .option])
                 .disabled(!hasSpace)

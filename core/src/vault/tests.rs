@@ -326,6 +326,22 @@ fn backups_keep_the_last_versions() {
 }
 
 #[test]
+fn a_new_password_and_a_deleted_project_leave_a_copy() {
+    let folder = Folder::new();
+    let (store, ozen, _, new, _) = filled(&folder);
+    let copies = || copies_of(&folder.0.join("Backups/vaults"), &ozen).unwrap();
+    new.vault.change_password(PASSWORD.into(), None, "другой пароль 22".into(), None).unwrap();
+    assert_eq!(copies().len(), 1, "as it was before the change");
+    std::thread::sleep(std::time::Duration::from_millis(2));
+
+    store.delete_project(ozen.clone()).unwrap();
+    assert!(!folder.vault(&ozen).exists());
+    assert_eq!(copies().len(), 2, "and as it was before it was deleted");
+    assert!(new.vault.save(login("Late", "x")).is_err(), "an open one doesn't bring it back");
+    assert!(!folder.vault(&ozen).exists());
+}
+
+#[test]
 fn a_closed_store_opens_no_vault() {
     let folder = Folder::new();
     let (store, ozen, _, _new, _) = filled(&folder);

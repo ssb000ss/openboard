@@ -22,14 +22,14 @@ in any app; every ❌ below is an absent feature, not a broken one.
 
 ## Summary
 
-Counts generated mechanically from the tables below (132 feature rows; a cell's first
+Counts generated mechanically from the tables below (133 feature rows; a cell's first
 symbol decides it, so "❌ GUI · ✅ CLI" counts as ❌).
 
 | Platform | ✅ Full | ◐ Partial | ❌ Missing in GUI | Rows |
 |---|---|---|---|---|
-| macOS | 109 | 11 | 12 | 132 |
-| Windows | 88 | 27 | 17 | 132 |
-| Linux | 41 | 52 | 39 | 132 |
+| macOS | 110 | 11 | 12 | 133 |
+| Windows | 88 | 27 | 18 | 133 |
+| Linux | 41 | 52 | 40 | 133 |
 
 Headline gaps:
 
@@ -44,7 +44,7 @@ Headline gaps:
 - **Linux** has a solid core GUI but the longest missing list (no full connector
   management, commits, menu bar, settings search, edit sheet). Its single binary delegates all arguments to the core CLI, so it is
   **CLI-complete** despite the GUI gaps.
-- **Password protection** (encrypted data, files, and backups, lock screen, auto-lock) is on macOS only so far.
+- **Password protection** (encrypted data, files, and backups, lock screen, auto-lock) and a project's **Secrets tab** are on macOS only so far.
 - **Cycles are missing in all three GUIs and in the CLI/MCP**: the core store has full CRUD
   (reachable only through UniFFI/FFI, called by no GUI); cycle data round-trips through
   export/import/sync untouched. The sync feed (`changes`/`apply`/`batch`) is CLI-only on
@@ -154,6 +154,7 @@ Headline gaps:
 | Archive and unarchive modules | ✅ Archived section on Modules; archived modules and their pins are hidden from the sidebar | ❌ | ❌ |
 | Module delete confirmation | ❌ immediate | ✅ confirms | ✅ confirms |
 | Labels tab + management (add/rename/recolor/delete) | ✅ managed in Project Settings; tab is display + "View on Board" | ✅ managed in Project Settings; tab adds progress bars | ✅ managed on Labels page |
+| Secrets tab (a project's passwords, keys, and one-time codes in an encrypted vault with its own password) | ✅ groups, search, generator, earlier values, key file, recovery key | ❌ | ❌ |
 | Pin task/module to sidebar + reorder pins | ✅ drag reorder | ✅ native drag + Move up/down | ◐ Move up/down via context menu only |
 | Foldable sidebar sections (Pinned/Modules/Labels) | ✅ remembered globally by name | ✅ remembered globally by key | ❌ sections always expanded |
 | Cycles tab/page/picker/pins | ❌ | ❌ | ❌ (core store CRUD exists, no CLI either; see Appendix A) |

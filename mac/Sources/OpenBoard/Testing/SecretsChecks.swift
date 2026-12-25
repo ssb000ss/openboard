@@ -1,0 +1,249 @@
+#if TEST_TOOLS
+import AppKit
+import OpenBoardCore
+
+/// With `APP_SECRETS_CHECK=<folder>`, sets up a project's secrets, fills, locks, and opens them, as a person
+/// would. Logs `SECRETS` lines, saves `secrets-*.png`, and exits with status 1 on a failure.
+enum SecretsChecks {
+    private static let password = "correct horse battery"
+    private static let marker = "Only-this-check-writes-it"
+    private static var isRunning = false
+
+    static func runIfRequested() {
+        guard let folder = ProcessInfo.processInfo.environment["APP_SECRETS_CHECK"], !isRunning else { return }
+        guard Launch.isTest else {
+            SnapshotRunner.log("SECRETS refused: set APP_STORE to a path in /tmp")
+            exit(1)
+        }
+        isRunning = true
+        LockChecks.output = URL(fileURLWithPath: folder, isDirectory: true)
+        try? FileManager.default.createDirectory(at: LockChecks.output, withIntermediateDirectories: true)
+        Task {
+            await run()
+            SnapshotRunner.log("SECRETS done, \(SnapshotRunner.failures) failures")
+            exit(SnapshotRunner.failures == 0 ? 0 : 1)
+        }
+    }
+
+    private static func run() async {
+        try? await Task.sleep(for: .seconds(1))
+        guard let main = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }),
+              let model = AppGate.shared.model, let project = model.projects.first
+        else { return check(false, "no window or data") }
+        model.destination = .project(project.id)
+        model.projectTab = .secrets
+        await LockChecks.pause()
+        await setUp(model, project, main)
+        await fill(model, project, main)
+        await checkClipboard()
+        await checkLocking(model, project, main)
+        await checkDisk(model, project)
+        await checkAppLock(project)
+    }
+
+    private static func setUp(_ model: AppModel, _ project: Project, _ main: NSWindow) async {
+        let secrets = model.secrets
+        await capture(main, "setup")
+        for (texts, what) in [(["short", "short"], "a short password"), ([password, "something else"], "two different passwords")] {
+            LockChecks.fill(main, texts)
+            await LockChecks.pause()
+            LockChecks.pressReturn(in: main)
+            await LockChecks.pause()
+            await LockChecks.wait { !secrets.isBusy }
+            check(secrets.status[project.id]?.exists == false, "\(what) is refused")
+        }
+        LockChecks.fill(main, [password, password])
+        await LockChecks.pause()
+        LockChecks.pressReturn(in: main)
+        await LockChecks.wait { secrets.opened[project.id] != nil }
+        await LockChecks.pause()
+        check(secrets.opened[project.id] != nil && secrets.recoveryKeys[project.id] != nil, "a password makes a vault and a recovery key")
+        check(model.openSecrets == nil, "the recovery key comes first")
+        await capture(main, "recovery")
+        secrets.lockIfIdle(now: .now + Secrets.lockAfter + 1)
+        check(secrets.opened.isEmpty, "a recovery key on screen doesn't keep it open")
+        try? await secrets.unlock(project.id, password: password, keyFile: nil)
+        check(secrets.recoveryKeys[project.id] != nil, "and shows again after unlocking")
+        check(Secrets(store: model.store, defaults: model.defaults).unsavedKeys == [project.id], "a key that wasn't saved is remembered")
+        secrets.recoveryKeySaved(project.id)
+        await LockChecks.pause()
+        await capture(main, "empty")
+    }
+
+    private static func entry(_ kind: VaultKind, _ title: String, _ group: String, _ values: [String]) -> VaultEntry {
+        var entry = VaultEntry.new(in: group)
+        (entry.kind, entry.title, entry.fields) = (kind, title, kind.newFields)
+        for (index, value) in values.enumerated() { entry.fields[index].value = value }
+        return entry
+    }
+
+    private static func fill(_ model: AppModel, _ project: Project, _ main: NSWindow) async {
+        let secrets = model.secrets
+        var github = entry(.login, "GitHub", "Services", ["octocat", marker, "https://github.com/login"])
+        github.fields.append(.new("One-time code", .code))
+        github.fields[3].value = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+        github.notes = "Backup codes are in the safe."
+        do {
+            let id = try secrets.change(project.id) { vault in
+                _ = try vault.save(entry: entry(.server, "Web server", "Servers/Production", ["10.0.0.5", "deploy", "x"]))
+                _ = try vault.save(entry: entry(.database, "Orders", "Servers/Production", ["db.local:5432", "orders", "app", "x"]))
+                _ = try vault.save(entry: entry(.sshKey, "Deploy key", "Servers", ["deploy", "web", "line 1\nline 2\nline 3", ""]))
+                _ = try vault.save(entry: entry(.apiKey, "Payments", "Services", ["x", "https://api.example.com"]))
+                try vault.addGroup(path: "Servers/Test")
+                return try vault.save(entry: github)
+            }
+            secrets.select(entry: id, in: project.id)
+            // A replaced password shows under Earlier Values.
+            guard var full = try secrets.opened[project.id]?.vault.entry(id: id) else { return check(false, "no entry") }
+            full.fields[1].value = marker + "-2"
+            try secrets.change(project.id) { _ = try $0.save(entry: full) }
+        } catch { return check(false, "saving: \(error.userMessage)") }
+        await LockChecks.pause()
+        check(secrets.opened[project.id]?.entry?.fields[1].value == "", "the page's entries hold no secrets")
+        await capture(main, "entry")
+
+        secrets.select(group: "Servers", in: project.id)
+        check(secrets.opened[project.id]?.shown.count == 3 && secrets.opened[project.id]?.entryID == nil, "a group shows what is in its groups")
+        await LockChecks.pause()
+        await capture(main, "group")
+        secrets.select(group: nil, in: project.id)
+        secrets.search("orders 5432", in: project.id)
+        check(secrets.opened[project.id]?.shown.map(\.title) == ["Orders"], "search finds plain fields")
+        secrets.search(marker, in: project.id)
+        check(secrets.opened[project.id]?.shown.isEmpty == true, "and not secrets")
+        secrets.search("", in: project.id)
+
+        // A passphrase typed letter by letter arrives whole.
+        model.secretsDialog = .edit(entry(.sshKey, "Typed", "", []), projectID: project.id)
+        await LockChecks.pause()
+        let fields = SnapshotRunner.views(in: main.attachedSheet?.contentView, of: NSTextField.self)
+        if let field = fields.last(where: { $0.isEditable && $0.stringValue.isEmpty && $0.placeholderString == String(localized: "Secret value") }) {
+            main.attachedSheet?.makeFirstResponder(field)
+            for letter in "abc" {
+                (main.attachedSheet?.firstResponder as? NSTextView)?.insertText(String(letter), replacementRange: NSRange(location: NSNotFound, length: 0))
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            check((main.attachedSheet?.firstResponder as? NSTextView)?.string == "abc", "a typed passphrase stays whole")
+        } else { check(false, "no passphrase field") }
+        model.secretsDialog = nil
+        await LockChecks.pause()
+
+        for title in ["GitHub", "Deploy key"] {
+            guard let entry = secrets.opened[project.id]?.entries.first(where: { $0.title == title }) else { return check(false, "no \(title)") }
+            secrets.select(entry: entry.id, in: project.id)
+            model.editSecret(entry, in: project.id)
+            await LockChecks.pause()
+            if let sheet = main.attachedSheet { await capture(sheet, "editor-\(title == "GitHub" ? "login" : "ssh")") } else { check(false, "no editor") }
+            model.secretsDialog = nil
+            await LockChecks.pause()
+        }
+        model.secretsDialog = .changePassword(projectID: project.id)
+        await LockChecks.pause()
+        if let sheet = main.attachedSheet { await capture(sheet, "password") } else { check(false, "no password sheet") }
+        // One thing at a time over the window.
+        model.isSearching = true
+        check(model.secretsDialog == nil, "⌘K closes a sheet of this tab")
+        model.isSearching = false
+        await LockChecks.pause()
+
+        let frame = main.frame
+        for width in [880, 720] as [CGFloat] {
+            main.setFrame(NSRect(x: frame.minX, y: frame.minY, width: width, height: frame.height), display: true)
+            await LockChecks.pause()
+            await capture(main, "narrow-\(Int(width))")
+        }
+        main.setFrame(frame, display: true)
+    }
+
+    /// On a clipboard of its own, so the person's stays as it is.
+    private static func checkClipboard() async {
+        let board = NSPasteboard(name: NSPasteboard.Name("openboard-check-\(UUID().uuidString)"))
+        defer { board.releaseGlobally() }
+        SecretClipboard.copy(marker, to: board, for: 0.5)
+        check(board.string(forType: .string) == marker, "a secret is copied")
+        check(board.types?.contains(NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")) == true, "and marked for clipboard managers")
+        try? await Task.sleep(for: .seconds(1))
+        check(board.string(forType: .string) == nil, "and gone after its time")
+        SecretClipboard.copy(marker, to: board, for: 0.5)
+        board.clearContents()
+        board.setString("something else", forType: .string)
+        try? await Task.sleep(for: .seconds(1))
+        check(board.string(forType: .string) == "something else", "what was copied later stays")
+        SecretClipboard.copy(marker, to: board)
+        SecretClipboard.clear()
+        check(board.string(forType: .string) == nil, "locking clears it at once")
+    }
+
+    private static func checkLocking(_ model: AppModel, _ project: Project, _ main: NSWindow) async {
+        let secrets = model.secrets
+        guard let vault = secrets.opened[project.id]?.vault else { return check(false, "no open vault") }
+        secrets.lockIfIdle(now: .now + Secrets.lockAfter - 10)
+        check(secrets.opened[project.id] != nil, "it stays open for two minutes")
+        model.newSecret()
+        secrets.lockIfIdle(now: .now + Secrets.lockAfter + 1)
+        check(secrets.opened[project.id] != nil && model.secretsDialog != nil, "and longer while an entry is written")
+        secrets.lockIfIdle(now: .now + Secrets.lockAfterWhileEditing + 1)
+        check(secrets.opened.isEmpty && model.secretsDialog == nil, "then it locks and closes the entry")
+        check((try? vault.entries()) == nil, "a locked vault answers nothing")
+        await LockChecks.pause()
+        await capture(main, "locked")
+
+        LockChecks.fill(main, ["wrong password"])
+        await LockChecks.pause()
+        LockChecks.pressReturn(in: main)
+        await LockChecks.pause()
+        await LockChecks.wait { !secrets.isBusy }
+        await LockChecks.pause()
+        check(secrets.opened.isEmpty, "a wrong password doesn't open it")
+        await capture(main, "wrong")
+        LockChecks.fill(main, [password])
+        await LockChecks.pause()
+        LockChecks.pressReturn(in: main)
+        await LockChecks.wait { secrets.opened[project.id] != nil }
+        check(secrets.opened[project.id]?.entries.count == 5, "the password opens it with everything in it")
+
+        // The app isn't protected here, so sleep must lock the secrets by itself.
+        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.willSleepNotification, object: nil)
+        check(secrets.opened.isEmpty, "sleep locks it")
+        async let opening: Void = secrets.unlock(project.id, password: password, keyFile: nil)
+        await LockChecks.wait { secrets.isBusy }
+        secrets.lockAll()
+        try? await opening
+        check(secrets.opened.isEmpty, "locking while it opens keeps it locked")
+    }
+
+    private static func checkDisk(_ model: AppModel, _ project: Project) async {
+        let folder = URL(fileURLWithPath: Launch.storePath).deletingLastPathComponent()
+        check(Backups.backUp(model: model), "a backup is written")
+        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+        check(files.filter { $0.pathExtension == "obvault" }.count >= 2, "the vault and its backup are there")
+        for text in [marker, "octocat", "Web server", password] {
+            let found = files.filter { (try? Data(contentsOf: $0))?.range(of: Data(text.utf8)) != nil }.map(\.lastPathComponent)
+            check(found.isEmpty, "nothing on the disk shows \(text): \(found)")
+        }
+    }
+
+    /// Locking the app locks the secrets, and protecting the data leaves them as they are.
+    private static func checkAppLock(_ project: Project) async {
+        let gate = AppGate.shared
+        do {
+            try await gate.protect(password: password, touchID: false)
+            try gate.finishProtection(deletingCopy: true)
+            guard let secrets = gate.model?.secrets else { return check(false, "no model") }
+            try await secrets.unlock(project.id, password: password, keyFile: nil)
+            let vault = secrets.opened[project.id]?.vault
+            check(vault != nil, "secrets open in a protected store")
+            gate.lock()
+            check((try? vault?.entries()) == nil, "locking the app locks them")
+        } catch { check(false, "protecting: \(error.userMessage)") }
+    }
+
+    private static func check(_ passed: Bool, _ what: String) {
+        SnapshotRunner.check(passed, "SECRETS \(what)")
+    }
+
+    private static func capture(_ window: NSWindow, _ name: String) async {
+        await LockChecks.capture(window, name, prefix: "secrets")
+    }
+}
+#endif

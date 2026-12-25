@@ -1,7 +1,7 @@
 import OpenBoardCore
 import SwiftUI
 
-/// A project: header with its tabs, then Overview, Board, Modules, or Labels.
+/// A project: header with its tabs, then Overview, Board, Modules, Labels, or Secrets.
 struct ProjectView: View {
     @Bindable var model: AppModel
     let project: Project
@@ -16,6 +16,7 @@ struct ProjectView: View {
                 case .workItems: WorkItemsView(model: model)
                 case .modules: ModulesView(model: model)
                 case .labels: LabelsView(model: model)
+                case .secrets: SecretsView(model: model, project: project)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -138,7 +139,7 @@ enum BoardActionsSize: Int, CaseIterable {
 }
 
 /// The open tab's actions, on the right of the header: the board's layout, filters, display, and Add
-/// work item; New Module; Edit Labels; Edit Project. (The project menu is a right-click on its name.)
+/// work item; New Module; Edit Labels; Lock and New Entry; Edit Project. (The project menu is a right-click on its name.)
 private struct TabActions: View {
     @Bindable var model: AppModel
     let project: Project
@@ -168,6 +169,22 @@ private struct TabActions: View {
         case .labels:
             Button("Edit Labels") { model.projectBeingEdited = project }
                 .glassButton(prominent: true)
+        case .secrets:
+            if model.openSecrets != nil {
+                HStack(spacing: 10) {
+                    Button { model.secretsDialog = .changePassword(projectID: project.id) } label: { Image(systemName: "key.horizontal") }
+                        .glassButton(circle: true)
+                        .help("Change Password…")
+                        .accessibilityLabel("Change Password…")
+                    Button { model.secrets.lockAll() } label: { Image(systemName: "lock") }
+                        .glassButton(circle: true)
+                        .help("Lock Secrets (⇧⌘L)")
+                        .accessibilityLabel("Lock Secrets")
+                    Button("New Entry") { model.newSecret() }
+                        .glassButton(prominent: true)
+                        .help("New Entry (⌥⌘N)")
+                }
+            }
         }
     }
 

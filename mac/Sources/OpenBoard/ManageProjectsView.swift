@@ -69,7 +69,7 @@ struct ManageProjectsView: View {
         ) { project in
             Button("Delete Project", role: .destructive) { change { model.deleteProject(project) } }
         } message: { _ in
-            Text("Its lanes, labels, modules, and tasks are deleted too. You can’t undo this.")
+            Text("Its lanes, labels, modules, tasks, and secrets are deleted too. You can’t undo this.")
         }
         .onChange(of: model.projects.map(\.id)) { all = model.allProjects() }
     }

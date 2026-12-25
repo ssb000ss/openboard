@@ -473,6 +473,7 @@ impl Vault {
         let _lock = lock_file(&self.path)?;
         let sealed = Sealed::read(&self.path, &self.project)?.ok_or_else(changed)?;
         let contents = Contents::parse(&sealed.open(&sealed.header.open(&old)?).ok_or_else(file::damaged)?)?;
+        back_up(&self.path)?;
         let (key, recovery) = seal_anew(&self.path, &self.project, &new, new_key_file, &contents)?;
         *open = Open { key, contents };
         Ok(recovery.to_text().to_string())
@@ -554,6 +555,7 @@ impl ProjectStore {
         let sealed = Sealed::read(&path, &project_id)?.ok_or_else(missing)?;
         let key = sealed.header.recover(&recovery)?;
         let contents = Contents::parse(&sealed.open(&key).ok_or_else(file::damaged)?)?;
+        back_up(&path)?;
         let new_key_file = new_key_file.as_deref().map(Path::new);
         let (key, recovery) = seal_anew(&path, &project_id, &password, new_key_file, &contents)?;
         Ok(NewVault {
@@ -570,23 +572,11 @@ impl ProjectStore {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
             files => files?,
         };
-        let backups = folder.with_file_name("Backups").join("vaults");
-        file::make_folder(&backups)?;
         for vault in files {
             let vault = vault?.path();
-            let Some(name) = vault.file_name().and_then(|name| name.to_str()?.strip_suffix(".obvault")) else {
-                continue;
-            };
-            let _lock = lock_file(&vault)?;
-            let mut copies = copies_of(&backups, name)?;
-            let bytes = fs::read(&vault)?;
-            if copies.last().is_none_or(|last| fs::read(last).map_or(true, |copy| copy != bytes)) {
-                let copy = backups.join(format!("{name} {:015}.obvault", db::now_millis()));
-                crate::sealed::replace(&copy, |file| Ok(std::io::Write::write_all(file, &bytes)?))?;
-                copies.push(copy);
-            }
-            for old in &copies[..copies.len().saturating_sub(KEPT_COPIES)] {
-                fs::remove_file(old)?;
+            if vault.extension().is_some_and(|ending| ending == "obvault") {
+                let _lock = lock_file(&vault)?;
+                back_up(&vault)?;
             }
         }
         Ok(())
@@ -601,6 +591,22 @@ impl ProjectStore {
             return Err(CoreError::invalid("Secrets need a data file on the disk."));
         }
         Ok(Path::new(self.path()).with_file_name("Vaults"))
+    }
+
+    /// Removes a deleted project's vault. Its encrypted copies in the backups stay, the last state too.
+    pub(crate) fn delete_vault(&self, project: &str) -> Result<(), CoreError> {
+        if self.path() == IN_MEMORY {
+            return Ok(());
+        }
+        let path = self.vault_path(project)?;
+        if !path.exists() {
+            return Ok(());
+        }
+        let _lock = lock_file(&path)?;
+        back_up(&path)?;
+        fs::remove_file(&path)?;
+        fs::remove_file(path.with_extension("lock"))?;
+        Ok(())
     }
 
     fn vault_path(&self, project: &str) -> Result<PathBuf, CoreError> {
@@ -625,6 +631,27 @@ fn seal_anew(
     let (header, key, recovery) = Header::new(project, &Secret::new(password, key_file)?, key_file.is_some())?;
     file::write(path, &header, &key, &contents.to_bytes()?)?;
     Ok((key, recovery))
+}
+
+/// Copies a vault to `Backups/vaults/` unless its last copy is the same, and drops the oldest copies. The
+/// caller holds its lock.
+fn back_up(vault: &Path) -> Result<(), CoreError> {
+    let (Some(folder), Some(name)) = (vault.parent(), vault.file_stem().and_then(|name| name.to_str())) else {
+        return Err(file::damaged());
+    };
+    let backups = folder.with_file_name("Backups").join("vaults");
+    file::make_folder(&backups)?;
+    let mut copies = copies_of(&backups, name)?;
+    let bytes = fs::read(vault)?;
+    if copies.last().is_none_or(|last| fs::read(last).map_or(true, |copy| copy != bytes)) {
+        let copy = backups.join(format!("{name} {:015}.obvault", db::now_millis()));
+        crate::sealed::replace(&copy, |file| Ok(std::io::Write::write_all(file, &bytes)?))?;
+        copies.push(copy);
+    }
+    for old in &copies[..copies.len().saturating_sub(KEPT_COPIES)] {
+        fs::remove_file(old)?;
+    }
+    Ok(())
 }
 
 /// A project's copies in the backups, oldest first.

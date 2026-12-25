@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 enum LockChecks {
     private static let password = "correct horse"
     private static var isRunning = false
-    private static var output = URL(fileURLWithPath: "/tmp")
+    static var output = URL(fileURLWithPath: "/tmp")
 
     static func runIfRequested() {
         guard let folder = ProcessInfo.processInfo.environment["APP_LOCK_CHECK"], !isRunning else { return }
@@ -250,17 +250,17 @@ enum LockChecks {
         SnapshotRunner.check(passed, "LOCK \(what)")
     }
 
-    private static func pause() async { try? await Task.sleep(for: .milliseconds(700)) }
+    static func pause() async { try? await Task.sleep(for: .milliseconds(700)) }
 
-    private static func wait(_ condition: () async -> Bool) async {
+    static func wait(_ condition: () async -> Bool) async {
         for _ in 0..<50 where await !condition() { try? await Task.sleep(for: .milliseconds(100)) }
     }
 
-    private static func capture(_ window: NSWindow, _ name: String) async {
+    static func capture(_ window: NSWindow, _ name: String, prefix: String = "lock") async {
         for (mode, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             NSApp.appearance = NSAppearance(named: appearance)
             try? await Task.sleep(for: .milliseconds(400))
-            SnapshotRunner.capture(window, to: output.appending(path: "lock-\(name)-\(mode).png"))
+            SnapshotRunner.capture(window, to: output.appending(path: "\(prefix)-\(name)-\(mode).png"))
         }
     }
 
@@ -278,7 +278,7 @@ enum LockChecks {
     }
 
     /// Types into the window's password fields, top to bottom.
-    private static func fill(_ window: NSWindow, _ texts: [String]) {
+    static func fill(_ window: NSWindow, _ texts: [String]) {
         let fields = SnapshotRunner.views(in: window.contentView, of: NSSecureTextField.self)
             .sorted { $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY }
         guard fields.count == texts.count else { return check(false, "\(fields.count) password fields, not \(texts.count)") }
@@ -289,7 +289,7 @@ enum LockChecks {
         }
     }
 
-    private static func pressReturn(in window: NSWindow) {
+    static func pressReturn(in window: NSWindow) {
         guard let event = NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
             windowNumber: window.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",

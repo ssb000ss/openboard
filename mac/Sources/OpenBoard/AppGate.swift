@@ -154,6 +154,7 @@ final class AppGate {
         // Fields save what was typed when they lose the keyboard or leave the window, so the store
         // closes a moment after the window locked.
         for window in NSApp.windows { window.makeFirstResponder(nil) }
+        model.secrets.lockAll()
         keptDraft = model.draftBeingEdited
         passwordForm = nil
         state = .locked
