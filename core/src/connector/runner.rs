@@ -7,16 +7,20 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc;
+use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
+use zeroize::Zeroizing;
 
-use super::{Connectors, LastRun, OURS, missing};
+use super::{Connectors, LOG, LastRun, OURS, missing, purpose};
 use crate::error::CoreError;
+use crate::sealed::{self, Files};
 
 /// The log keeps about this much, dropping its oldest lines.
 const LOG_LIMIT: u64 = 256 * 1024;
+/// How often an encrypted log is written while its connector runs.
+const LOG_EVERY: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Call {
@@ -138,7 +142,7 @@ impl Connectors {
         }
         let program = manifest.program(&installed.folder)?;
         let (input, secrets) = self.settings_for_run(&installed, &setting.projects)?;
-        let mut log = Log::open(&installed.folder, secrets)?;
+        let mut log = Log::open(&installed.folder, id, Arc::clone(&self.files), secrets)?;
         log.line(&format!("--- {} {} ({}) ---", format_time(crate::db::now_millis()), call.name(), manifest.version));
 
         let started_at = crate::db::now_millis();
@@ -215,6 +219,7 @@ impl Connectors {
                 Err(mpsc::RecvTimeoutError::Timeout) => {}
                 Err(mpsc::RecvTimeoutError::Disconnected) => ended = true,
             }
+            log.save_now_and_then();
             if stopped.is_none() {
                 if stop.is_some_and(|stop| stop.load(Ordering::Relaxed)) {
                     stopped = Some("Stopped.");
@@ -278,8 +283,11 @@ impl Connectors {
 
     /// The end of a connector's log, at most `bytes`.
     pub fn log(&self, id: &str, bytes: u64) -> Result<String, CoreError> {
-        let path = self.get(id)?.folder.join(OURS).join("log.txt");
-        let Ok(text) = std::fs::read(&path) else { return Ok(String::new()) };
+        let path = self.get(id)?.folder.join(OURS).join(LOG);
+        if !path.exists() {
+            return Ok(String::new());
+        }
+        let text = sealed::read(&path, &purpose(id, LOG), self.files.key()?.as_ref())?;
         let from = text.len().saturating_sub(bytes as usize);
         let tail = String::from_utf8_lossy(&text[from..]).into_owned();
         // Start at a whole line.
@@ -307,39 +315,98 @@ fn read_message(message: &Value, outcome: &mut Outcome) {
     }
 }
 
-/// A connector's log: lines appended with secrets masked, trimmed to its limit at the end.
+/// A connector's log, with secrets masked, trimmed to its limit at the end.
 struct Log {
     path: PathBuf,
-    file: std::fs::File,
+    kept: Kept,
     secrets: Vec<String>,
 }
 
+enum Kept {
+    /// Lines are appended as they come.
+    Plain(std::fs::File),
+    /// An encrypted file can't be appended to, so the lines wait in memory and all of it is written
+    /// every few seconds.
+    Sealed { files: Arc<Files>, purpose: String, text: Zeroizing<Vec<u8>>, saved: Instant, is_saved: bool },
+}
+
 impl Log {
-    fn open(folder: &Path, secrets: Vec<String>) -> Result<Log, CoreError> {
-        let path = folder.join(OURS).join("log.txt");
+    fn open(folder: &Path, id: &str, files: Arc<Files>, secrets: Vec<String>) -> Result<Log, CoreError> {
+        let path = folder.join(OURS).join(LOG);
         std::fs::create_dir_all(folder.join(OURS))?;
-        let file = std::fs::OpenOptions::new().create(true).append(true).open(&path)?;
+        let kept = match files.key()? {
+            None => Kept::Plain(std::fs::OpenOptions::new().create(true).append(true).open(&path)?),
+            Some(key) => {
+                let purpose = purpose(id, LOG);
+                // One that can't be read is started again: it shouldn't keep the connector from running.
+                let text = if path.exists() { sealed::read(&path, &purpose, Some(&key)).ok() } else { None };
+                let text = text.unwrap_or_default();
+                Kept::Sealed { files, purpose, text, saved: Instant::now(), is_saved: true }
+            }
+        };
         // Short values would mask ordinary words; secrets are longer than that.
         let secrets = secrets.into_iter().filter(|secret| secret.len() >= 4).collect();
-        Ok(Log { path, file, secrets })
+        Ok(Log { path, kept, secrets })
     }
 
     fn line(&mut self, line: &str) {
         let masked = self.secrets.iter().fold(line.to_string(), |line, secret| line.replace(secret.as_str(), "••••"));
-        let _ = writeln!(self.file, "{masked}");
+        match &mut self.kept {
+            Kept::Plain(file) => {
+                let _ = writeln!(file, "{masked}");
+            }
+            Kept::Sealed { text, is_saved, .. } => {
+                text.extend_from_slice(masked.as_bytes());
+                text.push(b'\n');
+                if text.len() as u64 > 2 * LOG_LIMIT {
+                    trim(text);
+                }
+                *is_saved = false;
+            }
+        }
     }
 
-    fn finish(self) -> Result<(), CoreError> {
-        drop(self.file);
+    /// A line that can't be saved now is tried again; the last save says when it didn't work.
+    fn save_now_and_then(&mut self) {
+        if let Kept::Sealed { saved, is_saved: false, .. } = &self.kept
+            && saved.elapsed() >= LOG_EVERY
+        {
+            let _ = self.save();
+        }
+    }
+
+    fn save(&mut self) -> Result<(), CoreError> {
+        let Kept::Sealed { files, purpose, text, saved, is_saved } = &mut self.kept else { return Ok(()) };
+        *saved = Instant::now();
+        // The store may have been closed meanwhile; then there is no key and nothing is written.
+        sealed::write(&self.path, purpose, files.key()?.as_ref(), text)?;
+        *is_saved = true;
+        Ok(())
+    }
+
+    fn finish(mut self) -> Result<(), CoreError> {
+        if let Kept::Sealed { text, .. } = &mut self.kept {
+            if text.len() as u64 > LOG_LIMIT {
+                trim(text);
+            }
+            return self.save();
+        }
+        drop(self.kept);
         let size = std::fs::metadata(&self.path).map(|meta| meta.len()).unwrap_or(0);
         if size > LOG_LIMIT {
-            let text = std::fs::read(&self.path)?;
-            let keep = &text[text.len() - (LOG_LIMIT / 2) as usize..];
-            let start = keep.iter().position(|byte| *byte == b'\n').map_or(0, |at| at + 1);
-            std::fs::write(&self.path, &keep[start..])?;
+            let mut text = std::fs::read(&self.path)?;
+            trim(&mut text);
+            std::fs::write(&self.path, &text)?;
         }
         Ok(())
     }
+}
+
+/// Keeps the newest half of what a log may hold, from the start of a line.
+fn trim(text: &mut Vec<u8>) {
+    let from = text.len().saturating_sub((LOG_LIMIT / 2) as usize);
+    let start = text[from..].iter().position(|byte| *byte == b'\n').map_or(from, |at| from + at + 1);
+    text.drain(..start);
 }
 
 /// `2026-12-12 10:04:05 UTC` from milliseconds since 1970.
@@ -527,5 +594,38 @@ esac
     fn times_read_as_dates() {
         assert_eq!(format_time(0), "1970-01-01 00:00:00 UTC");
         assert_eq!(format_time(1_797_107_872_585), "2026-12-12 20:37:52 UTC");
+    }
+
+    /// In a protected store the log, the settings, and the last run are encrypted, and once the store is
+    /// closed nothing is written at all.
+    #[test]
+    fn a_protected_stores_log_is_encrypted_as_it_grows() {
+        let folder = std::env::temp_dir().join(format!("openboard-log-{}", uuid::Uuid::new_v4()));
+        let key = sealed::FileKey::of(&crate::StoreKey::generate().unwrap()).unwrap();
+        let files = Arc::new(Files::new(Some(key.clone())));
+        let path = folder.join(OURS).join(LOG);
+        let read =
+            || String::from_utf8(sealed::read(&path, &purpose("echo", LOG), Some(&key)).unwrap().to_vec()).unwrap();
+        for line in ["first token-1", "second"] {
+            let mut log = Log::open(&folder, "echo", Arc::clone(&files), vec!["token-1".into()]).unwrap();
+            log.line(line);
+            log.finish().unwrap();
+        }
+        assert_eq!(read(), "first ••••\nsecond\n");
+        assert!(!String::from_utf8_lossy(&std::fs::read(&path).unwrap()).contains("second"));
+
+        let mut log = Log::open(&folder, "echo", Arc::clone(&files), Vec::new()).unwrap();
+        for number in 0..60_000 {
+            log.line(&format!("line {number}"));
+        }
+        log.finish().unwrap();
+        assert!(read().len() as u64 <= LOG_LIMIT && read().starts_with("line ") && read().ends_with("line 59999\n"));
+
+        let mut log = Log::open(&folder, "echo", Arc::clone(&files), Vec::new()).unwrap();
+        log.line("after the lock");
+        files.close();
+        assert!(log.finish().is_err());
+        assert!(!read().contains("after the lock"));
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

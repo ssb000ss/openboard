@@ -4,17 +4,21 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use rusqlite::{Connection, TransactionBehavior};
 use serde_json::json;
+use zeroize::Zeroizing;
 
-use crate::attachments::{self, AttachmentCopies};
+use crate::attachments::{self, AttachmentCopies, Folder};
 use crate::db;
 use crate::encryption::{self, StoreKey};
 use crate::error::CoreError;
+use crate::exports::{self, ExportFile};
+use crate::lock;
 use crate::model::{
     AgentSession, Attachment, Cycle, ItemLink, Lane, LinkKind, Module, NewProject, OutsideLink, PROJECT_COLORS, Pin,
     PinKind, Priority, Project, SwimlaneMove, TaskChange, TaskItem, TaskKind, TaskLabel, TaskStatus, normalize_agent,
     normalize_claim_key, normalized_key, normalized_theme_colors, required_text, suggested_key, validate_cycle_dates,
     validate_date,
 };
+use crate::sealed::{self, FileKey, Files};
 use crate::search::{SearchIndex, SearchResults};
 use crate::transfer::{self, BundleSummary, ImportMode, ImportSummary};
 
@@ -26,6 +30,9 @@ pub struct ProjectStore {
     search_index: Mutex<SearchIndex>,
     actor: Mutex<String>,
     attachments_dir: Option<PathBuf>,
+    path: String,
+    /// How files beside the store are written, shared with what writes them.
+    files: Arc<Files>,
 }
 
 impl ProjectStore {
@@ -58,6 +65,8 @@ impl ProjectStore {
             search_index: Mutex::default(),
             actor: Mutex::new(String::new()),
             attachments_dir: attachments::dir_for_store(path),
+            path: path.to_string(),
+            files: Arc::new(Files::new(key.map(FileKey::of).transpose()?)),
         }))
     }
 }
@@ -66,9 +75,25 @@ impl ProjectStore {
     /// Closes the file and drops what was read from it, whoever still holds this store: every later
     /// call fails. SQLCipher wipes the key as the connection closes.
     pub(crate) fn close(&self) -> Result<(), CoreError> {
+        self.files.close();
         let closed = std::mem::replace(&mut *self.connection(), Connection::open_in_memory()?);
         *self.search_index.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = SearchIndex::default();
         closed.close().map_err(|(_, error)| error.into())
+    }
+
+    /// For the command and agents, once they made a readable copy of a file: takes it away again when the
+    /// app locked meanwhile.
+    pub(crate) fn check_still_unlocked(&self) -> Result<(), CoreError> {
+        if !self.is_encrypted() || lock::is_unlocked(&self.path)? {
+            return Ok(());
+        }
+        attachments::remove_opened(&self.path)?;
+        Err(CoreError::Locked)
+    }
+
+    /// How files beside the store are written, for what writes them besides the store.
+    pub(crate) fn files(&self) -> Arc<Files> {
+        Arc::clone(&self.files)
     }
 }
 
@@ -249,6 +274,7 @@ impl ProjectStore {
             keys
         };
         attachments::remove_files_best_effort(self.attachments_dir.as_deref(), &keys);
+        self.forget_opened(&keys);
         Ok(())
     }
 
@@ -703,6 +729,7 @@ impl ProjectStore {
             keys
         };
         attachments::remove_files_best_effort(self.attachments_dir.as_deref(), &keys);
+        self.forget_opened(&keys);
         Ok(())
     }
 
@@ -1044,7 +1071,7 @@ impl ProjectStore {
         }
         let storage_key = attachments::make_storage_key(&display_name, &source_path);
         let mime_type = attachments::mime_type_for(&display_name, &storage_key).to_string();
-        let size_bytes = attachments::copy_into_store(&dir, &source_path, &storage_key)?;
+        let size_bytes = attachments::copy_into_store(&dir, &source_path, &storage_key, self.files.key()?.as_ref())?;
         let write_result = (|| -> Result<Attachment, CoreError> {
             let mut connection = self.connection();
             let transaction = db::write(&mut connection)?;
@@ -1081,16 +1108,58 @@ impl ProjectStore {
             attachment.storage_key
         };
         attachments::remove_file_best_effort(self.attachments_dir.as_deref(), &storage_key);
+        self.forget_opened(&[storage_key]);
         Ok(())
     }
 
     /// Full local path for an attachment inside `attachments/`. Missing files still return their
     /// expected contained path so callers can display a missing-file state.
+    ///
+    /// In a protected store the file there is encrypted, so this makes a read-only copy to look at in
+    /// `<store>.opened/` and returns the copy's path. Call it only when the person or an agent opens the
+    /// file; `attachment_exists` and `attachment_data` leave nothing unencrypted on the disk.
     pub fn attachment_path(&self, id: String) -> Result<String, CoreError> {
         let dir = attachments::require_dir(self.attachments_dir.as_deref())?;
         let attachment = db::attachment(&self.connection(), &id)?;
-        let path = attachments::resolve_path(dir, &attachment.storage_key)?;
+        let mut path = attachments::resolve_path(dir, &attachment.storage_key)?;
+        let key = self.files.key()?;
+        if key.is_some() {
+            let opened = attachments::opened_dir(&self.path);
+            let from = Folder { dir, key: key.as_ref() };
+            path = if path.is_file() {
+                let copy = attachments::open_copy(from, &attachment, &opened)?;
+                // Locked meanwhile: the folder may have been cleared before the copy was in it.
+                if self.files.key().is_err() {
+                    attachments::remove_opened(&self.path)?;
+                    return Err(CoreError::Locked);
+                }
+                copy
+            } else {
+                opened.join(&attachment.storage_key)
+            };
+        }
         Ok(path.to_string_lossy().into_owned())
+    }
+
+    /// Whether an attachment's file is there.
+    pub fn attachment_exists(&self, id: String) -> Result<bool, CoreError> {
+        let dir = attachments::require_dir(self.attachments_dir.as_deref())?;
+        let attachment = db::attachment(&self.connection(), &id)?;
+        Ok(attachments::resolve_path(dir, &attachment.storage_key)?.is_file())
+    }
+
+    /// An attachment's contents, for a picture shown in the app.
+    pub fn attachment_data(&self, id: String) -> Result<Vec<u8>, CoreError> {
+        let dir = attachments::require_dir(self.attachments_dir.as_deref())?;
+        let key = db::attachment(&self.connection(), &id)?.storage_key;
+        let path = attachments::resolve_path(dir, &key)?;
+        let mut data = sealed::read(&path, &attachments::purpose(&key), self.files.key()?.as_ref())?;
+        Ok(std::mem::take(&mut *data))
+    }
+
+    /// Whether the store and the files beside it are encrypted.
+    pub fn is_encrypted(&self) -> bool {
+        matches!(self.files.key(), Ok(Some(_)))
     }
 
     /// Links to items outside OpenBoard: of one task, of one connector, or all of them.
@@ -1293,25 +1362,53 @@ impl ProjectStore {
     pub fn back_up_attachments(&self, copying: bool) -> Result<AttachmentCopies, CoreError> {
         let Some(dir) = self.attachments_dir.clone() else { return Ok(AttachmentCopies::default()) };
         let backups = attachments::backups_dir(&dir);
-        let keys = self.attachment_keys()?;
+        let listed = db::attachments(&self.connection(), None)?;
+        let key = self.files.key()?;
         let copied = if copying {
-            attachments::copy_missing(&keys, &[dir], &backups.join("attachments"))
+            let to = backups.join("attachments");
+            let folder = |dir| Folder { dir, key: key.as_ref() };
+            attachments::copy_missing(&listed, &[folder(&dir)], folder(&to))
         } else {
             Ok(AttachmentCopies::default())
         };
-        attachments::prune_backup(&backups, &keys.into_iter().collect())?;
+        attachments::prune_backup(&backups, &listed.into_iter().map(|file| file.storage_key).collect(), key.as_ref())?;
         copied
     }
 
     /// After an import: brings back the attachment files the store lacks, from `attachments/` beside
     /// the imported file or from this store's own backups.
     pub fn restore_attachments(&self, imported_file: String) -> Result<AttachmentCopies, CoreError> {
-        let Some(dir) = &self.attachments_dir else { return Ok(AttachmentCopies::default()) };
-        let sources = [
-            Path::new(&imported_file).with_file_name("attachments"),
-            attachments::backups_dir(dir).join("attachments"),
-        ];
-        attachments::copy_missing(&self.attachment_keys()?, &sources, dir)
+        self.restore_files(Path::new(&imported_file), self.files.key()?.as_ref())
+    }
+
+    /// Writes everything, or one project, to `file` in the export file format. Encrypted, which needs a
+    /// protected store, it opens with the password the store has now or the recovery key.
+    pub fn write_export(&self, file: String, project_id: Option<String>, encrypted: bool) -> Result<(), CoreError> {
+        let json = match project_id {
+            Some(project) => transfer::export_project(&self.connection(), &project),
+            None => transfer::export(&self.connection()),
+        }?;
+        let key = self.files.key()?;
+        if encrypted && key.is_none() {
+            return Err(CoreError::invalid("Turn on protection to write encrypted files."));
+        }
+        exports::write(Path::new(&file), &json, key.as_ref().filter(|_| encrypted), &self.path)
+    }
+
+    /// Reads an export file or a backup, to import it. An encrypted one opens by itself when it's this
+    /// store's; else it needs its password or recovery key ([`CoreError::NeedsPassword`]).
+    pub fn open_export(&self, file: String, secret: Option<String>) -> Result<Arc<ExportFile>, CoreError> {
+        let secret = secret.map(Zeroizing::new);
+        ExportFile::open(Path::new(&file), self.files.key()?, secret.as_ref().map(|secret| secret.as_str()))
+    }
+
+    pub fn import_export(&self, export: Arc<ExportFile>, mode: ImportMode) -> Result<ImportSummary, CoreError> {
+        transfer::import(&mut self.connection(), export.json(), mode)
+    }
+
+    /// As `restore_attachments`, for files encrypted like the export too.
+    pub fn restore_exported_attachments(&self, export: Arc<ExportFile>) -> Result<AttachmentCopies, CoreError> {
+        self.restore_files(export.path(), export.key())
     }
 
     /// Exports the entire store plus present attachment files into a new directory bundle
@@ -1319,10 +1416,11 @@ impl ProjectStore {
     /// files go through `back_up_attachments`.
     pub fn export_bundle(&self, destination: String) -> Result<BundleSummary, CoreError> {
         let (json, attachments, projects, tasks) = transfer::export_snapshot(&self.connection(), None)?;
+        let key = self.files.key()?;
         transfer::write_bundle(
             &json,
             &attachments,
-            self.attachments_dir.as_deref(),
+            self.attachments_dir.as_deref().map(|dir| Folder { dir, key: key.as_ref() }),
             Path::new(&destination),
             projects,
             tasks,
@@ -1332,10 +1430,11 @@ impl ProjectStore {
     /// Exports one project plus its present attachment files into a new directory bundle.
     pub fn export_project_bundle(&self, project_id: String, destination: String) -> Result<BundleSummary, CoreError> {
         let (json, attachments, projects, tasks) = transfer::export_snapshot(&self.connection(), Some(&project_id))?;
+        let key = self.files.key()?;
         transfer::write_bundle(
             &json,
             &attachments,
-            self.attachments_dir.as_deref(),
+            self.attachments_dir.as_deref().map(|dir| Folder { dir, key: key.as_ref() }),
             Path::new(&destination),
             projects,
             tasks,
@@ -1359,7 +1458,7 @@ impl ProjectStore {
         let (created_keys, attachments_copied, attachments_missing) = transfer::stage_bundle_attachments(
             &bundle,
             bundle_dir,
-            &target_dir,
+            Folder { dir: &target_dir, key: self.files.key()?.as_ref() },
             &existing_tasks,
             &existing_keys,
             mode,
@@ -1419,9 +1518,22 @@ impl ProjectStore {
         Ok(saved)
     }
 
-    /// The file name of every attachment, archived items' too.
-    fn attachment_keys(&self) -> Result<Vec<String>, CoreError> {
-        Ok(db::attachments(&self.connection(), None)?.into_iter().map(|attachment| attachment.storage_key).collect())
+    fn restore_files(&self, imported: &Path, key: Option<&FileKey>) -> Result<AttachmentCopies, CoreError> {
+        let Some(dir) = &self.attachments_dir else { return Ok(AttachmentCopies::default()) };
+        let own = self.files.key()?;
+        let beside = imported.with_file_name("attachments");
+        let backups = attachments::backups_dir(dir).join("attachments");
+        let sources = [Folder { dir: &beside, key }, Folder { dir: &backups, key: own.as_ref() }];
+        let listed = db::attachments(&self.connection(), None)?;
+        attachments::copy_missing(&listed, &sources, Folder { dir, key: own.as_ref() })
+    }
+
+    /// Removes the unencrypted copies made to look at these attachments. The app removes whatever is
+    /// left when it locks.
+    fn forget_opened(&self, storage_keys: &[String]) {
+        if self.is_encrypted() {
+            attachments::remove_files_best_effort(Some(&attachments::opened_dir(&self.path)), storage_keys);
+        }
     }
 
     /// The newest change feed number, 0 when there is none.

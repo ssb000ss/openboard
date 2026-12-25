@@ -72,7 +72,7 @@ impl Words {
 /// Runs `openboard connector …` and returns what to print.
 pub(crate) fn run(access: &Access, store_path: &str, args: &[String]) -> Result<Value, CoreError> {
     let store = &access.store;
-    let connectors = Connectors::for_store(store_path);
+    let connectors = Connectors::of(store, store_path);
     let words = Words::parse(args)?;
     let sub = words.word(0, "connector command")?.to_string();
     match sub.as_str() {

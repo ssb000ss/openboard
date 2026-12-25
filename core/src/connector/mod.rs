@@ -5,7 +5,7 @@
 //!
 //! Inside an installed connector's folder, `.openboard/` is ours: `settings.json` (what the person
 //! chose, per device, never synced or exported), `status.json` (the last run), and `log.txt`.
-//! Secrets are never in it (see `secrets.rs`).
+//! Secrets are never in it (see `secrets.rs`). A protected store has these three files encrypted.
 
 pub mod app;
 pub mod command;
@@ -19,15 +19,28 @@ pub mod secrets;
 use schedule::Schedule;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::error::CoreError;
+use crate::sealed::{self, Files};
+use crate::store::ProjectStore;
 pub use manifest::{FieldKind, Manifest, Mode, Permission};
 use secrets::Secrets;
 
-const OURS: &str = ".openboard";
+pub(crate) const OURS: &str = ".openboard";
+const SETTINGS: &str = "settings.json";
+const STATUS: &str = "status.json";
+const LOG: &str = "log.txt";
+/// Our files about a connector, which a protected store encrypts.
+pub(crate) const OUR_FILES: [&str; 3] = [SETTINGS, STATUS, LOG];
+
+/// What one of our files is for, tied into it when it's encrypted.
+pub(crate) fn purpose(id: &str, name: &str) -> String {
+    format!("connector/{id}/{name}")
+}
 
 /// What the person chose for one connector on this device.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -137,12 +150,19 @@ pub struct Proposal {
 pub struct Connectors {
     root: PathBuf,
     secrets: Secrets,
+    /// Whether settings, last runs, and logs are encrypted, as the store says.
+    files: Arc<Files>,
 }
 
 impl Connectors {
     pub fn at(root: PathBuf) -> Connectors {
         let secrets = Secrets::for_root(&root);
-        Connectors { root, secrets }
+        Connectors { root, secrets, files: Arc::new(Files::new(None)) }
+    }
+
+    /// The connectors of an open store, which keep their files the way it does.
+    pub(crate) fn of(store: &ProjectStore, store_path: &str) -> Connectors {
+        Connectors { files: store.files(), ..Connectors::for_store(store_path) }
     }
 
     /// The connectors of the store at `store_path`: the `Connectors` folder beside it
@@ -189,11 +209,34 @@ impl Connectors {
         let folder = self.folder(id)?;
         let manifest = Manifest::read(&folder)?;
         Ok(Installed {
-            saved: read_json(&folder.join(OURS).join("settings.json"))?.unwrap_or_default(),
-            last_run: read_json(&folder.join(OURS).join("status.json"))?,
+            saved: self.read_json(id, SETTINGS)?.unwrap_or_default(),
+            last_run: self.read_json(id, STATUS)?,
             manifest,
             folder,
         })
+    }
+
+    /// What a connector asks for and does. It is never encrypted, so this works before the store is open.
+    pub fn manifest(&self, id: &str) -> Result<Manifest, CoreError> {
+        Manifest::read(&self.folder(id)?)
+    }
+
+    fn read_json<T: serde::de::DeserializeOwned>(&self, id: &str, name: &str) -> Result<Option<T>, CoreError> {
+        let path = self.folder(id)?.join(OURS).join(name);
+        if !path.exists() {
+            return Ok(None);
+        }
+        let bytes = sealed::read(&path, &purpose(id, name), self.files.key()?.as_ref())?;
+        serde_json::from_slice(&bytes)
+            .map(Some)
+            .map_err(|error| CoreError::Storage { message: format!("{} can't be read ({error}).", path.display()) })
+    }
+
+    fn write_json<T: Serialize>(&self, id: &str, name: &str, value: &T) -> Result<(), CoreError> {
+        let folder = self.folder(id)?.join(OURS);
+        std::fs::create_dir_all(&folder)?;
+        let text = serde_json::to_string_pretty(value).unwrap_or_default();
+        sealed::write(&folder.join(name), &purpose(id, name), self.files.key()?.as_ref(), text.as_bytes())
     }
 
     fn folder(&self, id: &str) -> Result<PathBuf, CoreError> {
@@ -281,7 +324,7 @@ impl Connectors {
         let installed = self.get(id)?;
         self.secrets.delete_many(id, &all_accounts(&installed.saved))?;
         self.save(id, &Saved { granted: installed.saved.granted, ..Saved::default() })?;
-        let status = installed.folder.join(OURS).join("status.json");
+        let status = installed.folder.join(OURS).join(STATUS);
         if status.exists() {
             std::fs::remove_file(status)?;
         }
@@ -289,11 +332,11 @@ impl Connectors {
     }
 
     pub(crate) fn save(&self, id: &str, saved: &Saved) -> Result<(), CoreError> {
-        write_json(&self.folder(id)?.join(OURS).join("settings.json"), saved)
+        self.write_json(id, SETTINGS, saved)
     }
 
     pub(crate) fn save_last_run(&self, id: &str, last_run: &LastRun) -> Result<(), CoreError> {
-        write_json(&self.folder(id)?.join(OURS).join("status.json"), last_run)
+        self.write_json(id, STATUS, last_run)
     }
 
     /// Saves one setting, for the connector or (with `project`, a project id) for one project.
@@ -533,26 +576,6 @@ fn coerce(field: &manifest::Field, value: Value) -> Result<Value, CoreError> {
     })
 }
 
-fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<Option<T>, CoreError> {
-    match std::fs::read_to_string(path) {
-        Ok(text) => serde_json::from_str(&text)
-            .map(Some)
-            .map_err(|error| CoreError::Storage { message: format!("{} can't be read ({error}).", path.display()) }),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(error.into()),
-    }
-}
-
-fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), CoreError> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let temporary = path.with_extension("json.new");
-    std::fs::write(&temporary, serde_json::to_string_pretty(value).unwrap_or_default())?;
-    std::fs::rename(&temporary, path)?;
-    Ok(())
-}
-
 /// Copies a connector folder, leaving out our own `.openboard` folder. Links are refused: a
 /// connector's files are its own, and a link could lead anywhere.
 fn copy_folder(source: &Path, target: &Path) -> Result<(), CoreError> {
@@ -632,7 +655,8 @@ pub(crate) mod tests {
         std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
         std::fs::copy(&program, source.join("bin/run.exe")).unwrap();
         let root = base.join("Connectors");
-        let connectors = Connectors { secrets: Secrets::File(root.join("secrets.json")), root };
+        let connectors =
+            Connectors { secrets: Secrets::File(root.join("secrets.json")), root, files: Arc::new(Files::new(None)) };
         (source, connectors)
     }
 

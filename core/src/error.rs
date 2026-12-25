@@ -11,6 +11,9 @@ pub enum CoreError {
     /// The store is encrypted and was opened without its key.
     #[error("OpenBoard is locked. Unlock it in the app, then try again.")]
     Locked,
+    /// An export file or a backup that this store's key doesn't open.
+    #[error("This file is encrypted. It needs the password or the recovery key it was made with.")]
+    NeedsPassword,
 }
 
 impl CoreError {

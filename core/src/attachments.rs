@@ -1,14 +1,15 @@
 use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
-use std::io::{ErrorKind, Read, Write};
+use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
 use crate::error::CoreError;
-use crate::model::MAX_ATTACHMENT_BYTES;
+use crate::exports;
+use crate::model::{Attachment, MAX_ATTACHMENT_BYTES};
+use crate::sealed::{self, FileKey, Header};
 
-const COPY_BUFFER_BYTES: usize = 64 * 1024;
 const MAX_EXTENSION_LEN: usize = 16;
 
 /// Folder beside the SQLite file where local attachment bytes live, or `None` for `:memory:`.
@@ -145,27 +146,40 @@ fn size_limit_message() -> String {
     format!("Attachment exceeds the {} MB limit.", MAX_ATTACHMENT_BYTES / (1024 * 1024))
 }
 
-struct TempFileGuard(Option<PathBuf>);
-
-impl Drop for TempFileGuard {
-    fn drop(&mut self) {
-        if let Some(path) = self.0.take() {
-            let _ = fs::remove_file(path);
-        }
-    }
+/// What a sealed attachment is for, tied into it.
+pub(crate) fn purpose(storage_key: &str) -> String {
+    format!("attachment/{storage_key}")
 }
 
 /// Copies `source_path` atomically into `dir/<storage_key>` via a temp file in the same directory,
 /// enforcing regular-file checks and the `MAX_ATTACHMENT_BYTES` cap during both metadata inspection
-/// and streaming read.
-pub(crate) fn copy_into_store(dir: &Path, source_path: &str, storage_key: &str) -> Result<i64, CoreError> {
+/// and streaming read. With `key` the copy is encrypted.
+pub(crate) fn copy_into_store(
+    dir: &Path,
+    source_path: &str,
+    storage_key: &str,
+    key: Option<&FileKey>,
+) -> Result<i64, CoreError> {
     validate_storage_key(storage_key)?;
     validate_source(source_path)?;
 
     let mut source = File::open(source_path)?;
     // Re-check on the open descriptor to guard against a swap between metadata check and open.
     check_source_metadata(&source.metadata()?)?;
+    place(dir, storage_key, &mut source, key)
+}
 
+/// Copies the stored file `storage_key` from `dir` into `to`, unencrypted.
+pub(crate) fn copy_out(dir: &Path, storage_key: &str, key: Option<&FileKey>, to: &Path) -> Result<(), CoreError> {
+    let path = resolve_path(dir, storage_key)?;
+    check_stored_metadata(&fs::metadata(&path)?)?;
+    let mut source = sealed::reader(&path, &purpose(storage_key), key.as_slice())?;
+    place(to, storage_key, &mut *source, None)?;
+    Ok(())
+}
+
+/// Writes what `source` gives to a new file `dir/<storage_key>` and returns its size, unencrypted.
+fn place(dir: &Path, storage_key: &str, source: &mut dyn Read, key: Option<&FileKey>) -> Result<i64, CoreError> {
     fs::create_dir_all(dir)?;
     let canon_dir = fs::canonicalize(dir)?;
     let destination = canon_dir.join(storage_key);
@@ -177,31 +191,34 @@ pub(crate) fn copy_into_store(dir: &Path, source_path: &str, storage_key: &str) 
         Err(error) => return Err(error.into()),
         Ok(_) => return Err(CoreError::Storage { message: "Attachment destination already exists.".into() }),
     }
-
-    let temp_path = canon_dir.join(format!(".tmp-{}", uuid::Uuid::new_v4().simple()));
-    let mut temp = OpenOptions::new().write(true).create_new(true).open(&temp_path)?;
-    let mut guard = TempFileGuard(Some(temp_path.clone()));
-
-    let mut buf = vec![0u8; COPY_BUFFER_BYTES];
-    let mut total: u64 = 0;
-    let limit = MAX_ATTACHMENT_BYTES as u64;
-    loop {
-        let read = source.read(&mut buf)?;
-        if read == 0 {
-            break;
+    // One byte more than allowed, to notice a file that is too large.
+    let mut source = Counted { source: source.take(MAX_ATTACHMENT_BYTES as u64 + 1), count: 0 };
+    sealed::replace(&destination, |file| {
+        match key {
+            Some(key) => sealed::seal(key, &purpose(storage_key), &[], &mut source, file)?,
+            None => {
+                std::io::copy(&mut source, file)?;
+            }
         }
-        total = total.saturating_add(read as u64);
-        if total > limit {
+        if source.count > MAX_ATTACHMENT_BYTES as u64 {
             return Err(CoreError::invalid(size_limit_message()));
         }
-        temp.write_all(&buf[..read])?;
-    }
-    temp.sync_all()?;
-    drop(temp);
+        Ok(())
+    })?;
+    Ok(source.count as i64)
+}
 
-    fs::rename(&temp_path, &destination)?;
-    guard.0 = None;
-    Ok(total as i64)
+struct Counted<R> {
+    source: R,
+    count: u64,
+}
+
+impl<R: Read> Read for Counted<R> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        let count = self.source.read(buffer)?;
+        self.count += count as u64;
+        Ok(count)
+    }
 }
 
 /// Best-effort deletion of a stored attachment file after the database commit has succeeded.
@@ -230,64 +247,155 @@ pub(crate) fn backups_dir(attachments_dir: &Path) -> PathBuf {
     attachments_dir.with_file_name("Backups")
 }
 
-/// Copies into `to` each file it doesn't have yet, from the first of `sources` that has it. A file
-/// that can't be copied doesn't stop the others; the first error comes back once they're done.
+/// A folder of attachments and the key its files are encrypted with, if they are.
+#[derive(Clone, Copy)]
+pub(crate) struct Folder<'a> {
+    pub dir: &'a Path,
+    pub key: Option<&'a FileKey>,
+}
+
+/// Copies into `to` each file it doesn't have yet, from the first of `sources` that has it, and encrypts
+/// it the way `to` has them. A file that can't be copied doesn't stop the others; the first error comes
+/// back once they're done.
 pub(crate) fn copy_missing(
-    storage_keys: &[String],
-    sources: &[PathBuf],
-    to: &Path,
+    attachments: &[Attachment],
+    sources: &[Folder],
+    to: Folder,
 ) -> Result<AttachmentCopies, CoreError> {
     let mut copies = AttachmentCopies::default();
     let mut failure = None;
-    for key in storage_keys {
-        if stored_file(to, key).is_some() {
+    for attachment in attachments {
+        if stored_file(to.dir, &attachment.storage_key).is_some() {
             continue;
         }
-        let Some(source) = sources.iter().find_map(|dir| stored_file(dir, key)) else {
-            copies.missing += 1;
-            continue;
-        };
-        match clone_file(&source, to, key) {
-            Ok(()) => copies.copied += 1,
+        let copied = sources.iter().try_fold(
+            false,
+            |copied, from| {
+                if copied { Ok(true) } else { copy_stored(attachment, *from, to) }
+            },
+        );
+        match copied {
+            Ok(true) => copies.copied += 1,
+            Ok(false) => copies.missing += 1,
             Err(error) => failure = failure.or(Some(error)),
         }
     }
     failure.map_or(Ok(copies), Err)
 }
 
+/// Copies one file between folders; false when `from` doesn't have it, or can't open what it has.
+fn copy_stored(attachment: &Attachment, from: Folder, to: Folder) -> Result<bool, CoreError> {
+    let key = &attachment.storage_key;
+    let Some(source) = stored_file(from.dir, key) else { return Ok(false) };
+    let meta = fs::metadata(&source)?;
+    let header = Header::of(&source)?;
+    if header.is_some() { check_stored_metadata(&meta) } else { check_source_metadata(&meta) }?;
+    let fits = |key: Option<&FileKey>| header.as_ref().is_some_and(|header| key.is_some_and(|key| key.fits(header)));
+    if fits(to.key) {
+        clone_file(&source, to.dir, key)?;
+    } else if fits(from.key) {
+        place(to.dir, key, &mut *sealed::reader(&source, &purpose(key), from.key.as_slice())?, to.key)?;
+    } else if header.is_some() && meta.len() != attachment.size_bytes as u64 {
+        // Encrypted with a key nobody gave. (With the size it should have, it is an encrypted export that
+        // was attached, and is copied like any file.)
+        return Ok(false);
+    } else if to.key.is_some() {
+        place(to.dir, key, &mut File::open(&source)?, to.key)?;
+    } else {
+        clone_file(&source, to.dir, key)?;
+    }
+    Ok(true)
+}
+
 fn stored_file(dir: &Path, storage_key: &str) -> Option<PathBuf> {
     resolve_path(dir, storage_key).ok().filter(|path| path.is_file())
+}
+
+/// As [`check_source_metadata`], with room for what encryption adds.
+fn check_stored_metadata(meta: &fs::Metadata) -> Result<(), CoreError> {
+    let most = MAX_ATTACHMENT_BYTES as u64;
+    if meta.is_file() && meta.len() <= most + sealed::most_overhead(most) {
+        return Ok(());
+    }
+    check_source_metadata(meta)
 }
 
 /// `fs::copy` lets the file system share the bytes where it can (APFS, Btrfs, ReFS), so a copy
 /// takes no space until the original is deleted.
 fn clone_file(source: &Path, dir: &Path, storage_key: &str) -> Result<(), CoreError> {
-    check_source_metadata(&fs::metadata(source)?)?;
     fs::create_dir_all(dir)?;
     let temp = dir.join(format!(".tmp-{}", uuid::Uuid::new_v4().simple()));
-    let mut guard = TempFileGuard(Some(temp.clone()));
+    let _guard = sealed::Unfinished(temp.clone());
     fs::copy(source, &temp)?;
     // A copy cut short by a power loss would pass for a whole one from then on. A read-only file
     // can't be opened for this, and copies fine without it.
     if let Ok(file) = OpenOptions::new().append(true).open(&temp) {
         file.sync_all()?;
     }
-    fs::rename(&temp, dir.join(storage_key))?;
-    guard.0 = None;
-    Ok(())
+    Ok(fs::rename(&temp, dir.join(storage_key))?)
 }
 
-/// Deletes the copies in `<backups>/attachments/` that neither the store (`in_store`) nor a JSON
-/// file in `backups` mentions. When one of those can't be read, everything stays.
-pub(crate) fn prune_backup(backups: &Path, in_store: &HashSet<String>) -> Result<(), CoreError> {
+/// Where a protected store puts unencrypted copies of attachments while someone looks at them. The app
+/// removes the folder when it locks, quits, and starts.
+pub(crate) fn opened_dir(store_path: &str) -> PathBuf {
+    PathBuf::from(format!("{store_path}.opened"))
+}
+
+/// Removes the copies that were opened.
+pub(crate) fn remove_opened(store_path: &str) -> Result<(), CoreError> {
+    match fs::remove_dir_all(opened_dir(store_path)) {
+        Err(error) if error.kind() != ErrorKind::NotFound => Err(error.into()),
+        _ => Ok(()),
+    }
+}
+
+/// An unencrypted, read-only copy of a stored file in `opened`, made unless it's there already.
+pub(crate) fn open_copy(from: Folder, attachment: &Attachment, opened: &Path) -> Result<PathBuf, CoreError> {
+    make_private_dir(opened)?;
+    if !fs::symlink_metadata(opened)?.is_dir() {
+        return Err(CoreError::Storage { message: format!("{} isn't a folder.", opened.display()) });
+    }
+    let key = &attachment.storage_key;
+    let copy = opened.join(key);
+    if fs::symlink_metadata(&copy).is_ok_and(|meta| meta.is_file() && meta.len() == attachment.size_bytes as u64) {
+        return Ok(copy);
+    }
+    let path = resolve_path(from.dir, key)?;
+    let mut source = sealed::reader(&path, &purpose(key), from.key.as_slice())?;
+    sealed::replace(&copy, |file| {
+        std::io::copy(&mut source, file)?;
+        // Changes to the copy would be lost, so programs should say it can't be changed.
+        #[cfg(unix)]
+        file.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o400))?;
+        Ok(())
+    })?;
+    Ok(copy)
+}
+
+/// A folder only its owner can look into.
+pub(crate) fn make_private_dir(dir: &Path) -> Result<(), CoreError> {
+    let mut builder = fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    match builder.create(dir) {
+        Err(error) if error.kind() != ErrorKind::AlreadyExists => Err(error.into()),
+        _ => Ok(()),
+    }
+}
+
+/// Deletes the copies in `<backups>/attachments/` that neither the store (`in_store`) nor a backup
+/// in `backups` mentions. When one of those can't be read, everything stays.
+pub(crate) fn prune_backup(backups: &Path, in_store: &HashSet<String>, key: Option<&FileKey>) -> Result<(), CoreError> {
     let copies = backups.join("attachments");
     let mut unused: HashSet<String> = file_names(&copies)?;
     unused.retain(|name| validate_storage_key(name).is_ok() && !in_store.contains(name));
     if unused.is_empty() {
         return Ok(());
     }
-    for name in file_names(backups)?.iter().filter(|name| name.ends_with(".json")) {
-        let listed = fs::read(backups.join(name)).ok().and_then(|json| serde_json::from_slice::<Listed>(&json).ok());
+    for name in file_names(backups)?.iter().filter(|name| exports::is_backup(name)) {
+        let listed = sealed::read(&backups.join(name), sealed::EXPORT, key)
+            .ok()
+            .and_then(|json| serde_json::from_slice::<Listed>(&json).ok());
         let Some(listed) = listed else { return Ok(()) };
         for attachment in listed.attachments {
             unused.remove(&attachment.storage_key);
@@ -458,12 +566,12 @@ mod tests {
         fs::create_dir_all(&root).unwrap();
         let dir = root.join("attachments");
         let key = format!("{}.bin", uuid::Uuid::new_v4().simple());
-        assert!(copy_into_store(&dir, root.to_str().unwrap(), &key).is_err());
+        assert!(copy_into_store(&dir, root.to_str().unwrap(), &key, None).is_err());
 
         let big = root.join("big.bin");
         let file = File::create(&big).unwrap();
         file.set_len(MAX_ATTACHMENT_BYTES as u64 + 1).unwrap();
-        assert!(copy_into_store(&dir, big.to_str().unwrap(), &key).is_err());
+        assert!(copy_into_store(&dir, big.to_str().unwrap(), &key, None).is_err());
         assert!(!dir.exists());
 
         fs::remove_dir_all(&root).unwrap();

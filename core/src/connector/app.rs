@@ -294,7 +294,7 @@ impl ConnectorHub {
     #[uniffi::constructor]
     pub fn new(store: Arc<ProjectStore>, store_path: String) -> Arc<Self> {
         Arc::new(ConnectorHub {
-            connectors: Connectors::for_store(&store_path),
+            connectors: Connectors::of(&store, &store_path),
             store,
             store_path,
             scheduler: Mutex::new(None),

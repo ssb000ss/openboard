@@ -147,6 +147,7 @@ pub fn call(store: &Arc<ProjectStore>, method: &str, arguments: &Value) -> Value
                 CoreError::InvalidInput { .. } => "invalid_input",
                 CoreError::Import { .. } => "import",
                 CoreError::Locked => "locked",
+                CoreError::NeedsPassword => "needs_password",
             };
             json!({ "error": { "kind": kind, "message": error.to_string() } })
         }

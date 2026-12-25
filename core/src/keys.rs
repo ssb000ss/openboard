@@ -26,6 +26,9 @@ const PASSES: u32 = 3;
 /// The most a key file may ask for, so a damaged one can't use up the memory.
 const MOST_MEMORY_KIB: u32 = 1024 * 1024;
 const MOST_PASSES: u32 = 32;
+/// The same for the copy in an export, which may come from anyone.
+const MOST_MEMORY_KIB_IN_COPY: u32 = 256 * 1024;
+const MOST_PASSES_IN_COPY: u32 = 8;
 
 const RECOVERY_BYTES: usize = 20;
 const RECOVERY_LETTERS: usize = RECOVERY_BYTES * 8 / 5;
@@ -293,6 +296,42 @@ fn check_password(password: &str) -> Result<(), CoreError> {
     Ok(())
 }
 
+/// A key for another purpose, derived from the store's. The store's key is random, so this costs next to
+/// nothing. `purpose` must never change for files already written.
+pub(crate) fn derived(key: &StoreKey, purpose: &[u8]) -> Result<Zeroizing<[u8; 32]>, CoreError> {
+    derive(key.as_bytes(), purpose, Params::MIN_M_COST, 1)
+}
+
+/// The key file as an export carries it, empty when it's missing: the recovery key still opens the export.
+pub(crate) fn key_file_copy(path: &str) -> Result<Vec<u8>, CoreError> {
+    match std::fs::read(key_file(path)) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        read => Ok(read?),
+    }
+}
+
+/// The store's key from `keys`, a copy of its key file, for the password or the recovery key. `fits` says
+/// whether a key is the right one.
+pub(crate) fn open_key_copy(
+    keys: &[u8],
+    secret: &str,
+    fits: impl Fn(&StoreKey) -> Result<bool, CoreError>,
+) -> Result<StoreKey, CoreError> {
+    if let Ok(recovery) = RecoveryKey::parse(secret) {
+        let key = recovery.store_key()?;
+        if fits(&key)? {
+            return Ok(key);
+        }
+    }
+    let wrong = || CoreError::invalid("Wrong password or recovery key.");
+    let file: KeyFile = serde_json::from_slice(keys).map_err(|_| wrong())?;
+    if file.memory_kib > MOST_MEMORY_KIB_IN_COPY || file.passes > MOST_PASSES_IN_COPY {
+        return Err(CoreError::Storage { message: "The file's password asks for too much memory.".to_string() });
+    }
+    let key = file.open(secret).map_err(|_| wrong())?;
+    if fits(&key)? { Ok(key) } else { Err(wrong()) }
+}
+
 fn derive(secret: &[u8], salt: &[u8], memory_kib: u32, passes: u32) -> Result<Zeroizing<[u8; 32]>, CoreError> {
     let params = Params::new(memory_kib, passes, 1, Some(32)).map_err(|_| damaged())?;
     let mut key = Zeroizing::new([0; 32]);
@@ -311,7 +350,7 @@ fn damaged() -> CoreError {
     CoreError::Storage { message: "The key file is damaged. Use the recovery key.".to_string() }
 }
 
-fn fill_random(bytes: &mut [u8]) -> Result<(), CoreError> {
+pub(crate) fn fill_random(bytes: &mut [u8]) -> Result<(), CoreError> {
     getrandom::fill(bytes).map_err(|error| CoreError::Storage { message: format!("Couldn't make a key: {error}") })
 }
 

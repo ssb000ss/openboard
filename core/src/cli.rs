@@ -131,10 +131,10 @@ fn apply_from(access: &Access, input: impl BufRead) -> i32 {
 /// The connector this command runs for (`OPENBOARD_CONNECTOR`, set by the runner), if any.
 fn running_connector(store_path: &str) -> Result<Option<crate::connector::Manifest>, crate::CoreError> {
     let Some(id) = std::env::var("OPENBOARD_CONNECTOR").ok().filter(|id| !id.is_empty()) else { return Ok(None) };
-    let installed = crate::connector::Connectors::for_store(store_path).get(&id).map_err(|_| {
+    let manifest = crate::connector::Connectors::for_store(store_path).manifest(&id).map_err(|_| {
         crate::CoreError::InvalidInput { message: format!("OPENBOARD_CONNECTOR names '{id}', which isn't installed.") }
     })?;
-    Ok(Some(installed.manifest))
+    Ok(Some(manifest))
 }
 
 fn check_command(manifest: &crate::connector::Manifest, command: &Command) -> Result<(), crate::CoreError> {

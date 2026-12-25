@@ -12,7 +12,7 @@ use crate::error::CoreError;
 fn needs(tool: &str) -> Option<Permission> {
     Some(match tool {
         "list_projects" | "list_tasks" | "get_task" | "search_tasks" | "get_history" | "list_connections"
-        | "list_attachments" | "export_data" => Permission::Read,
+        | "list_attachments" | "open_attachment" | "export_data" => Permission::Read,
         "create_task" | "create_tasks" | "update_task" | "claim_task" | "release_task" | "archive_task"
         | "restore_task" | "link_task" | "unlink_task" | "add_attachment" | "remove_attachment" | "restore_change" => {
             Permission::WriteTasks
@@ -104,6 +104,7 @@ mod tests {
         assert!(check_changes(&manifest, "sync").is_err());
         assert!(check_apply(&manifest).is_err());
         check_tool(&manifest, "list_attachments", &json!({})).unwrap();
+        check_tool(&manifest, "open_attachment", &json!({})).unwrap();
         let add_err = check_tool(&manifest, "add_attachment", &json!({})).unwrap_err().to_string();
         assert_eq!(
             add_err,

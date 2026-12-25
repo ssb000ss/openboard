@@ -10,18 +10,21 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use crate::ProjectStore;
+use crate::attachments;
+use crate::convert::{self, Originals};
 use crate::encryption::{self, StoreKey, decrypt_store};
 use crate::error::CoreError;
 use crate::keychain::{self, Items, Slot, SystemItems};
 use crate::keys::{change_password, forget_password, protect_store, recover_store, unlock_store};
+use crate::sealed::FileKey;
 
 /// What turning protection on leaves for the person to deal with.
 #[derive(uniffi::Record)]
 pub struct Protection {
     /// To show once: it is saved nowhere.
     pub recovery_key: String,
-    /// The data as it was before, unencrypted. Delete it once the person agrees.
-    pub unencrypted_copy: String,
+    /// The data and its files as they were before, unencrypted. Delete them once the person agrees.
+    pub unencrypted_copies: Vec<String>,
 }
 
 #[derive(uniffi::Object)]
@@ -29,6 +32,8 @@ pub struct StoreLock {
     path: String,
     items: Box<dyn Items>,
     open: Mutex<Option<Open>>,
+    /// What went wrong with the files beside the store, for the app to show.
+    files_error: Mutex<Option<String>>,
 }
 
 struct Open {
@@ -96,12 +101,17 @@ impl StoreLock {
         };
         // From here on agents are refused, even when the key is still there.
         drop(open.marker);
-        open.store.close()?;
-        removed
+        let closed = open.store.close();
+        let forgotten = match open.key {
+            Some(_) => attachments::remove_opened(&self.path),
+            None => Ok(()),
+        };
+        closed.and(forgotten).and(removed)
     }
 
-    /// To call when the app starts: removes what a crash left behind, which is the key agents used and
-    /// a half-converted copy of the data. Does nothing while another app has the store unlocked.
+    /// To call when the app starts: removes what a crash left behind, which is the key agents used,
+    /// attachments that were opened, and a half-converted copy of the data. Does nothing while another app
+    /// has the store unlocked.
     pub fn clean_up(&self) -> Result<(), CoreError> {
         let state = self.state();
         if state.is_some() || !encryption::is_encrypted(&self.path)? {
@@ -109,24 +119,32 @@ impl StoreLock {
         }
         let Some(_marker) = take_marker(&self.path)? else { return Ok(()) };
         keychain::delete(&*self.items, Slot::Unlocked, &self.path)?;
+        attachments::remove_opened(&self.path)?;
         encryption::remove_unfinished(&self.path)
     }
 
-    /// Unencrypted copies from turning protection on that nobody deleted yet.
+    /// Unencrypted copies from turning protection on that nobody deleted yet: of the data, and the folder
+    /// with its files.
     pub fn unencrypted_copies(&self) -> Result<Vec<String>, CoreError> {
-        let copies = encryption::unencrypted_copies(&self.path)?;
+        let mut copies = encryption::unencrypted_copies(&self.path)?;
+        copies.extend(Some(convert::unencrypted_files(&self.path)).filter(|folder| folder.exists()));
         Ok(copies.into_iter().map(|copy| copy.to_string_lossy().into_owned()).collect())
     }
 
-    /// Encrypts the store. It closes the store first and leaves it closed, so on success unlock it with
-    /// the password, and after an error open it again.
+    /// Encrypts the store and the files beside it. It closes the store first and leaves it closed, so on
+    /// success unlock it with the password, and after an error open it again.
     pub fn protect(&self, password: String) -> Result<Protection, CoreError> {
         self.lock()?;
         let _marker = take_marker(&self.path)?.ok_or_else(in_use)?;
         let protected = protect_store(&self.path, &password)?;
+        // From here on only the recovery key can go wrong, so it must be returned: what is left of the
+        // files is done, and reported, when the store is unlocked.
+        self.seal_files(&protected.key);
+        let files = Some(convert::unencrypted_files(&self.path)).filter(|folder| folder.exists());
+        let copies = std::iter::once(protected.unencrypted_copy).chain(files);
         Ok(Protection {
             recovery_key: protected.recovery.to_text().to_string(),
-            unencrypted_copy: protected.unencrypted_copy.to_string_lossy().into_owned(),
+            unencrypted_copies: copies.map(|copy| copy.to_string_lossy().into_owned()).collect(),
         })
     }
 
@@ -135,9 +153,33 @@ impl StoreLock {
         let key = unlock_store(&self.path, &password)?;
         self.lock()?;
         let _marker = take_marker(&self.path)?.ok_or_else(in_use)?;
-        keychain::delete(&*self.items, Slot::Remembered, &self.path)?;
-        decrypt_store(&self.path, &key)?;
-        forget_password(&self.path)
+        let file_key = FileKey::of(&key)?;
+        // The files first: a crash in between leaves a store that still has its key.
+        let opened = convert::open_all(&self.path, &file_key)
+            .and_then(|_| keychain::delete(&*self.items, Slot::Remembered, &self.path))
+            .and_then(|()| decrypt_store(&self.path, &key));
+        if let Err(error) = opened {
+            // Still protected, so its files must be too.
+            if encryption::is_encrypted(&self.path)? {
+                let sealed = convert::seal_all(&self.path, &file_key, Originals::Remove);
+                *self.files_error() = sealed.err().map(|error| not_encrypted(&error));
+            }
+            return Err(error);
+        }
+        // Again for what an agent wrote meanwhile. By now nothing has the encrypted store open any more.
+        match convert::open_all(&self.path, &file_key) {
+            Ok(damaged) => {
+                *self.files_error() = damaged.first().map(|file| {
+                    format!("Damaged encrypted files stay as they are: {}, like {}.", damaged.len(), file.display())
+                });
+                forget_password(&self.path)
+            }
+            // The key file stays, since the files left still need it.
+            Err(error) => {
+                *self.files_error() = Some(format!("Some files are still encrypted: {error}"));
+                Ok(())
+            }
+        }
     }
 
     pub fn change_password(&self, old: String, new: String) -> Result<(), CoreError> {
@@ -161,6 +203,20 @@ impl StoreLock {
         matches!(keychain::read(&*self.items, Slot::Remembered, &self.path), Ok(Some(_)))
     }
 
+    /// What went wrong with the files beside the store when protection was turned on or off, or when it
+    /// was unlocked. Tells it once.
+    pub fn take_files_error(&self) -> Option<String> {
+        self.files_error().take()
+    }
+
+    /// The folder with unencrypted copies of attachments someone opened. It's there while a protected
+    /// store is open, for the app to keep it out of the system's backups.
+    pub fn opened_files(&self) -> Option<String> {
+        let state = self.state();
+        state.as_ref().and_then(|open| open.key.as_ref())?;
+        Some(attachments::opened_dir(&self.path).to_string_lossy().into_owned())
+    }
+
     /// Why the command and agents can't get in although the app is unlocked, if they can't.
     pub fn agents_error(&self) -> Option<String> {
         self.state().as_ref().and_then(|open| open.agents_error.clone())
@@ -169,7 +225,7 @@ impl StoreLock {
 
 impl StoreLock {
     fn with_items(path: String, items: Box<dyn Items>) -> Arc<Self> {
-        Arc::new(Self { path, items, open: Mutex::new(None) })
+        Arc::new(Self { path, items, open: Mutex::new(None), files_error: Mutex::new(None) })
     }
 
     fn state(&self) -> MutexGuard<'_, Option<Open>> {
@@ -191,8 +247,22 @@ impl StoreLock {
         Ok(store)
     }
 
+    fn files_error(&self) -> MutexGuard<'_, Option<String>> {
+        self.files_error.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// Encrypts the files that aren't yet. The caller holds the marker, so nothing else uses them.
+    fn seal_files(&self, key: &StoreKey) {
+        let sealed = FileKey::of(key).and_then(|key| convert::seal_all(&self.path, &key, Originals::Keep));
+        *self.files_error() = sealed.err().map(|error| not_encrypted(&error));
+    }
+
     fn let_agents_in(&self, key: &StoreKey) -> Result<File, CoreError> {
         let marker = take_marker(&self.path)?.ok_or_else(in_use)?;
+        self.seal_files(key);
+        // A new folder each time: one that's already there may be a link someone put in its place.
+        attachments::remove_opened(&self.path)?;
+        attachments::make_private_dir(&attachments::opened_dir(&self.path))?;
         keychain::write(&*self.items, Slot::Unlocked, &self.path, key)?;
         Ok(marker)
     }
@@ -211,6 +281,10 @@ fn take_marker(path: &str) -> Result<Option<File>, CoreError> {
         }
     }
     Ok(None)
+}
+
+fn not_encrypted(error: &CoreError) -> String {
+    format!("Some files aren't encrypted yet: {error}")
 }
 
 fn in_use() -> CoreError {
@@ -247,7 +321,7 @@ impl Access {
     }
 }
 
-fn is_unlocked(path: &str) -> Result<bool, CoreError> {
+pub(crate) fn is_unlocked(path: &str) -> Result<bool, CoreError> {
     let marker = match File::open(marker_path(path)) {
         Ok(marker) => marker,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
@@ -381,9 +455,239 @@ mod tests {
     #[test]
     fn the_unencrypted_copy_is_listed_until_it_is_deleted() {
         let (fixture, protection) = Fixture::protected();
-        assert_eq!(fixture.lock.unencrypted_copies().unwrap(), std::slice::from_ref(&protection.unencrypted_copy));
-        std::fs::remove_file(protection.unencrypted_copy).unwrap();
+        assert_eq!(fixture.lock.unencrypted_copies().unwrap(), protection.unencrypted_copies);
+        std::fs::remove_file(&protection.unencrypted_copies[0]).unwrap();
         assert!(fixture.lock.unencrypted_copies().unwrap().is_empty());
+    }
+
+    /// A store with a file attached to a task and a backup of both, protected and unlocked.
+    fn with_files() -> (Fixture, Protection, Arc<ProjectStore>, String) {
+        let fixture = Fixture::new();
+        let store = fixture.lock.open().unwrap();
+        let project = store.projects(false).unwrap().remove(0);
+        let lane = store.lanes(project.id).unwrap().remove(0);
+        let task = store.create_task(lane.id, "Secret plan".to_string(), false).unwrap();
+        let source = fixture.folder.join("source.txt");
+        std::fs::write(&source, "secret file").unwrap();
+        let file = store.add_attachment(task.id, source.to_string_lossy().into_owned(), None).unwrap();
+        std::fs::remove_file(source).unwrap();
+        std::fs::create_dir_all(fixture.folder.join("Backups")).unwrap();
+        store.write_export(fixture.at("Backups/OpenBoard 1.json"), None, false).unwrap();
+        store.back_up_attachments(true).unwrap();
+        drop(store);
+        let protection = fixture.lock.protect(PASSWORD.to_string()).unwrap();
+        let store = fixture.lock.unlock(PASSWORD.to_string()).unwrap();
+        assert_eq!(fixture.lock.take_files_error(), None);
+        (fixture, protection, store, file.id)
+    }
+
+    impl Fixture {
+        fn at(&self, name: &str) -> String {
+            self.folder.join(name).to_string_lossy().into_owned()
+        }
+
+        /// The files that show what was written, by their path from the folder.
+        fn readable(&self) -> Vec<String> {
+            let (mut found, mut folders) = (Vec::new(), vec![self.folder.clone()]);
+            while let Some(folder) = folders.pop() {
+                for path in std::fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path()) {
+                    if path.is_dir() {
+                        folders.push(path);
+                    } else if ["Secret plan", "secret file"].iter().any(|text| {
+                        std::fs::read(&path).unwrap().windows(text.len()).any(|part| part == text.as_bytes())
+                    }) {
+                        found.push(path.strip_prefix(&self.folder).unwrap().to_string_lossy().into_owned());
+                    }
+                }
+            }
+            found.sort();
+            found
+        }
+    }
+
+    #[test]
+    fn protecting_leaves_nothing_readable_but_the_copies_it_names() {
+        let (fixture, protection, store, file) = with_files();
+        assert_eq!(fixture.lock.unencrypted_copies().unwrap(), protection.unencrypted_copies);
+        assert_eq!(protection.unencrypted_copies.len(), 2);
+        assert_eq!(
+            fixture.readable().len(),
+            4,
+            "the data, the file, the backup, and its file: {:?}",
+            fixture.readable()
+        );
+        std::fs::remove_file(&protection.unencrypted_copies[0]).unwrap();
+        std::fs::remove_dir_all(&protection.unencrypted_copies[1]).unwrap();
+        assert_eq!(fixture.readable(), Vec::<String>::new());
+
+        // New files are encrypted too, and shown without writing them anywhere.
+        let task = store.search("secret".to_string(), 1).unwrap().tasks.remove(0);
+        let source = fixture.at("source.txt");
+        std::fs::write(&source, "secret file").unwrap();
+        let added = store.add_attachment(task.id, source.clone(), None).unwrap();
+        std::fs::remove_file(source).unwrap();
+        store.write_export(fixture.at("Backups/OpenBoard 2.openboard"), None, true).unwrap();
+        assert_eq!(store.back_up_attachments(true).unwrap().copied, 1);
+        assert_eq!(added.size_bytes, 11);
+        for id in [&file, &added.id] {
+            assert!(store.attachment_exists(id.clone()).unwrap());
+            assert_eq!(store.attachment_data(id.clone()).unwrap(), b"secret file");
+        }
+        assert_eq!(fixture.readable(), Vec::<String>::new());
+
+        // Unused copies still go, which means that encrypted backups are read.
+        store.remove_attachment(added.id).unwrap();
+        std::fs::remove_file(fixture.at("Backups/OpenBoard 2.openboard")).unwrap();
+        store.back_up_attachments(true).unwrap();
+        assert_eq!(std::fs::read_dir(fixture.at("Backups/attachments")).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn an_opened_attachment_is_readable_until_the_app_locks() {
+        let (fixture, _, store, file) = with_files();
+        let path = PathBuf::from(store.attachment_path(file.clone()).unwrap());
+        assert!(path.starts_with(fixture.lock.opened_files().unwrap()));
+        assert_eq!(std::fs::read(&path).unwrap(), b"secret file");
+        assert_eq!(store.attachment_path(file.clone()).unwrap(), path.to_string_lossy());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = |path: &std::path::Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
+            assert_eq!((mode(&path), mode(path.parent().unwrap())), (0o400, 0o700));
+        }
+        fixture.lock.lock().unwrap();
+        assert!(!path.parent().unwrap().exists());
+        assert!(store.attachment_path(file.clone()).is_err() && store.attachment_data(file.clone()).is_err());
+
+        // After a crash the next start removes it.
+        let store = fixture.lock.unlock(PASSWORD.to_string()).unwrap();
+        store.attachment_path(file.clone()).unwrap();
+        drop(fixture.lock.state().as_mut().unwrap().marker.take());
+        let next = StoreLock::with_items(fixture.lock.path.clone(), Box::new(fixture.items.clone()));
+        next.clean_up().unwrap();
+        assert!(!path.exists());
+
+        // Deleting the attachment deletes the copy.
+        store.attachment_path(file.clone()).unwrap();
+        store.remove_attachment(file).unwrap();
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn a_backup_opens_on_another_computer_with_the_password_or_the_recovery_key() {
+        let (fixture, protection, store, file) = with_files();
+        let backup = fixture.at("Backups/OpenBoard 1.openboard");
+        // It opens by itself where it was made.
+        store.open_export(backup.clone(), None).unwrap();
+        let other = Fixture::new();
+        let target = other.lock.open().unwrap();
+        assert!(matches!(target.open_export(backup.clone(), None).err(), Some(CoreError::NeedsPassword)));
+        for wrong in ["wrong password", "0000-0000-0000-0000-0000-0000-0000-0000", ""] {
+            let error = target.open_export(backup.clone(), Some(wrong.to_string())).err().unwrap();
+            assert_eq!(error.to_string(), "Wrong password or recovery key.");
+        }
+        for secret in [PASSWORD.to_string(), protection.recovery_key] {
+            let export = target.open_export(backup.clone(), Some(secret)).unwrap();
+            let summary = target.import_export(Arc::clone(&export), crate::ImportMode::Replace).unwrap();
+            assert_eq!(summary.tasks, 1);
+            std::fs::remove_dir_all(other.at("attachments")).ok();
+            assert_eq!(target.restore_exported_attachments(export).unwrap().copied, 1);
+            // The other store isn't protected, so the file is there as it was.
+            assert_eq!(std::fs::read(target.attachment_path(file.clone()).unwrap()).unwrap(), b"secret file");
+        }
+
+        // Into a store with a protection of its own: encrypted again, with its key.
+        drop(target);
+        other.lock.protect("another password".to_string()).unwrap();
+        let target = other.lock.unlock("another password".to_string()).unwrap();
+        std::fs::remove_dir_all(other.at("attachments")).unwrap();
+        // Without the key the file is missing, and not taken for what it isn't.
+        assert_eq!(target.restore_attachments(backup.clone()).unwrap().missing, 1);
+        let export = target.open_export(backup, Some(PASSWORD.to_string())).unwrap();
+        assert_eq!(target.restore_exported_attachments(export).unwrap().copied, 1);
+        assert_eq!(target.attachment_data(file).unwrap(), b"secret file");
+    }
+
+    #[test]
+    fn turning_protection_off_brings_every_file_back() {
+        let (fixture, protection, store, file) = with_files();
+        for copy in &protection.unencrypted_copies {
+            std::fs::remove_file(copy).or_else(|_| std::fs::remove_dir_all(copy)).unwrap();
+        }
+        store.attachment_path(file.clone()).unwrap();
+        drop(store);
+        fixture.lock.unprotect(PASSWORD.to_string()).unwrap();
+        let store = fixture.lock.open().unwrap();
+        assert_eq!(std::fs::read(store.attachment_path(file).unwrap()).unwrap(), b"secret file");
+        assert_eq!(fixture.lock.take_files_error(), None);
+        assert_eq!(fixture.readable().len(), 4, "{:?}", fixture.readable());
+        store.open_export(fixture.at("Backups/OpenBoard 1.json"), None).unwrap();
+        assert!(store.write_export(fixture.at("no.openboard"), None, true).is_err());
+    }
+
+    #[test]
+    fn when_protection_cant_be_turned_off_the_files_stay_encrypted() {
+        let (fixture, protection, store, file) = with_files();
+        for copy in &protection.unencrypted_copies {
+            std::fs::remove_file(copy).or_else(|_| std::fs::remove_dir_all(copy)).unwrap();
+        }
+        drop(store);
+        let agent = fixture.agent().unwrap();
+        agent.store.projects(true).unwrap();
+        assert!(fixture.lock.unprotect(PASSWORD.to_string()).is_err());
+        assert_eq!(fixture.lock.take_files_error(), None);
+        assert_eq!(fixture.readable(), Vec::<String>::new());
+        assert!(fixture.lock.unencrypted_copies().unwrap().is_empty());
+        drop(agent);
+        let store = fixture.lock.unlock(PASSWORD.to_string()).unwrap();
+        assert_eq!(store.attachment_data(file).unwrap(), b"secret file");
+        drop(store);
+        fixture.lock.unprotect(PASSWORD.to_string()).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn opened_attachments_dont_follow_a_planted_link() {
+        let (fixture, _, _, file) = with_files();
+        fixture.lock.lock().unwrap();
+        let elsewhere = fixture.folder.join("elsewhere");
+        std::fs::create_dir(&elsewhere).unwrap();
+        let opened = attachments::opened_dir(&fixture.lock.path);
+        std::os::unix::fs::symlink(&elsewhere, &opened).unwrap();
+        let store = fixture.lock.unlock(PASSWORD.to_string()).unwrap();
+        store.attachment_path(file.clone()).unwrap();
+        assert_eq!(std::fs::read_dir(&elsewhere).unwrap().count(), 0);
+
+        // Not when it's put there later either.
+        std::fs::remove_dir_all(&opened).unwrap();
+        std::os::unix::fs::symlink(&elsewhere, &opened).unwrap();
+        assert!(store.attachment_path(file).is_err());
+        assert_eq!(std::fs::read_dir(&elsewhere).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn agents_get_a_readable_file_only_when_they_ask_for_it() {
+        use serde_json::json;
+        let (fixture, protection, _, file) = with_files();
+        for copy in &protection.unencrypted_copies {
+            std::fs::remove_file(copy).or_else(|_| std::fs::remove_dir_all(copy)).unwrap();
+        }
+        let agent = fixture.agent().unwrap();
+        let call = |tool, args| crate::agent::call(&agent.store, tool, &args).unwrap();
+        let key = agent.store.projects(false).unwrap()[0].key.clone();
+        let id = format!("{key}-1");
+        let listed = call("list_attachments", json!({ "id": id }));
+        assert_eq!((&listed[0]["path"], &listed[0]["exists"]), (&json!(null), &json!(true)));
+        assert_eq!(call("get_task", json!({ "id": id }))["attachments"], listed);
+        let exported = call("export_data", json!({ "file": fixture.at("all.openboard") }));
+        assert_eq!(exported["encrypted"], true);
+        assert_eq!(fixture.readable(), Vec::<String>::new());
+        call("import_data", json!({ "file": fixture.at("all.openboard") }));
+
+        let opened = call("open_attachment", json!({ "id": id, "attachment_id": file }));
+        assert_eq!(std::fs::read(opened["path"].as_str().unwrap()).unwrap(), b"secret file");
+        call("export_data", json!({ "file": fixture.at("all.json"), "plain": true }));
+        assert!(fixture.readable().contains(&"all.json".to_string()));
     }
 
     /// Locks the app when its input is read, like a batch that waited for it.

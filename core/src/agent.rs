@@ -299,6 +299,20 @@ pub const TOOLS: &[Tool] = &[
         },
     },
     Tool {
+        name: "open_attachment",
+        description: "Path of an attachment's file, to read it. When OpenBoard is protected with a password, attachments are encrypted (`encrypted` is true and `path` is null in the lists); this makes a temporary, read-only copy that disappears when the app locks.",
+        schema: || {
+            json!({
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "description": "Task id, like WEB-12" },
+                    "attachment_id": { "type": "string", "description": "Attachment id from list_attachments or get_task" }
+                },
+                "required": ["id", "attachment_id"]
+            })
+        },
+    },
+    Tool {
         name: "add_attachment",
         description: "Copy a local file (up to 100 MB) into OpenBoard's attachments directory and attach it to a work item.",
         schema: || {
@@ -451,6 +465,7 @@ pub fn call(store: &Arc<ProjectStore>, tool: &str, args: &Value) -> Result<Value
         "link_task" => link_task(store, &args),
         "unlink_task" => unlink_task(store, &args),
         "list_attachments" => list_attachments(store, &args),
+        "open_attachment" => open_attachment(store, &args),
         "add_attachment" => add_attachment(store, &args),
         "remove_attachment" => remove_attachment(store, &args),
         "import_file" => import_file(store, &args),
@@ -1498,17 +1513,42 @@ fn unlink_task(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
 }
 
 fn format_attachment_json(store: &ProjectStore, attachment: &Attachment) -> Value {
-    let path = store.attachment_path(attachment.id.clone()).ok();
-    let exists = path.as_deref().is_some_and(|p| std::fs::symlink_metadata(p).is_ok_and(|meta| meta.is_file()));
-    json!({
+    let encrypted = store.is_encrypted();
+    // A path to an encrypted file is no use, and one to a readable copy is made only when asked for.
+    let path = if encrypted { None } else { store.attachment_path(attachment.id.clone()).ok() };
+    let mut value = json!({
         "id": attachment.id,
         "filename": attachment.filename,
         "mime_type": attachment.mime_type,
         "size_bytes": attachment.size_bytes,
         "created_at": attachment.created_at,
         "path": path,
-        "exists": exists,
-    })
+        "exists": store.attachment_exists(attachment.id.clone()).unwrap_or(false),
+    });
+    if encrypted {
+        value["encrypted"] = json!(true);
+    }
+    value
+}
+
+/// The attachment `attachment_id` names, which must be one of the task `id` names.
+fn find_attachment(store: &ProjectStore, args: &Args) -> Result<Attachment, CoreError> {
+    let (_, task) = find_task(store, &args.required("id")?)?;
+    let id = args.required("attachment_id")?;
+    let attachments = store.attachments(task.id)?;
+    attachments.into_iter().find(|attachment| attachment.id == id).ok_or_else(|| CoreError::not_found(&id))
+}
+
+fn open_attachment(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
+    let attachment = find_attachment(store, args)?;
+    if !store.attachment_exists(attachment.id.clone())? {
+        return Err(CoreError::invalid(format!("The file of '{}' is missing.", attachment.filename)));
+    }
+    let mut value = format_attachment_json(store, &attachment);
+    value["path"] = json!(store.attachment_path(attachment.id)?);
+    // The app may have locked, and removed such copies, just before this one was made.
+    store.check_still_unlocked()?;
+    Ok(value)
 }
 
 fn list_attachments(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
@@ -1530,14 +1570,9 @@ fn add_attachment(store: &ProjectStore, args: &Args) -> Result<Value, CoreError>
 }
 
 fn remove_attachment(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
-    let (_, task) = find_task(store, &args.required("id")?)?;
-    let attachment_id = args.required("attachment_id")?;
-    let attachments = store.attachments(task.id)?;
-    if !attachments.iter().any(|attachment| attachment.id == attachment_id) {
-        return Err(CoreError::not_found(&attachment_id));
-    }
-    store.remove_attachment(attachment_id.clone())?;
-    Ok(json!({ "detached": attachment_id }))
+    let id = find_attachment(store, args)?.id;
+    store.remove_attachment(id.clone())?;
+    Ok(json!({ "detached": id }))
 }
 
 fn import_file(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
@@ -1557,28 +1592,43 @@ fn delete_task(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
 }
 
 /// The command's `export`: the whole store, or one project, in the export file format. Written to
-/// `file` when given, otherwise returned as the answer.
+/// `file` when given, otherwise returned as the answer. A protected store's file is encrypted too,
+/// unless `plain` asks for a readable one.
 fn export_data(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
-    let json = match args.text("project").filter(|key| !key.is_empty()) {
-        Some(key) => store.export_project_json(project_by_key(store, &key)?.id)?,
+    let project = match args.text("project").filter(|key| !key.is_empty()) {
+        Some(key) => Some(project_by_key(store, &key)?.id),
+        None => None,
+    };
+    let json = match &project {
+        Some(id) => store.export_project_json(id.clone())?,
         None => store.export_json()?,
     };
     let exported: Value = serde_json::from_str(&json).map_err(|error| CoreError::invalid(error.to_string()))?;
     let Some(file) = args.text("file").filter(|file| !file.is_empty()) else { return Ok(exported) };
-    std::fs::write(&file, json)?;
+    let encrypted = store.is_encrypted() && !args.flag("plain");
+    store.write_export(file.clone(), project, encrypted)?;
     let count = |key: &str| exported[key].as_array().map_or(0, Vec::len);
-    Ok(json!({ "exported": file, "projects": count("projects"), "tasks": count("tasks") }))
+    let mut answer = json!({ "exported": file, "projects": count("projects"), "tasks": count("tasks") });
+    if store.is_encrypted() {
+        answer["encrypted"] = json!(encrypted);
+    }
+    Ok(answer)
 }
 
 /// The command's `import`: adds an export file's items, overwriting those with the same id, or with
 /// `replace` deletes everything first.
 fn import_data(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
     let file = args.required("file")?;
-    let json = std::fs::read_to_string(&file)?;
+    let export = store.open_export(file.clone(), None).map_err(|error| match error {
+        CoreError::NeedsPassword => CoreError::import(format!(
+            "{file} is encrypted with another password. Import it in the app, which asks for that password."
+        )),
+        other => other,
+    })?;
     let replace = args.0.get("replace").and_then(Value::as_bool).unwrap_or(false);
     let mode = if replace { ImportMode::Replace } else { ImportMode::Merge };
-    let summary = store.import_json(json, mode)?;
-    let files = store.restore_attachments(file.clone()).map_err(|error| CoreError::Storage {
+    let summary = store.import_export(Arc::clone(&export), mode)?;
+    let files = store.restore_exported_attachments(export).map_err(|error| CoreError::Storage {
         message: format!("The items were imported, but some attached files couldn't be brought back: {error}"),
     })?;
     Ok(json!({
@@ -1722,7 +1772,7 @@ pub fn parse_command(args: &[String]) -> Result<Command, CoreError> {
         if let Some(name) = arg.strip_prefix("--") {
             let key = name.replace('-', "_");
             match key.as_str() {
-                "all" | "top" | "yes" | "archived" | "force" | "replace" | "follow" | "blocked" | "clear" => {
+                "all" | "top" | "yes" | "plain" | "archived" | "force" | "replace" | "follow" | "blocked" | "clear" => {
                     options.insert(key, json!(true));
                 }
                 "no_due" => {
@@ -1952,6 +2002,12 @@ pub fn parse_command(args: &[String]) -> Result<Command, CoreError> {
             options.insert("id".into(), json!(positional[0]));
             "list_attachments"
         }
+        "open-attachment" => {
+            exactly(2, "open-attachment <ID> <ATTACHMENT_ID>")?;
+            options.insert("id".into(), json!(positional[0]));
+            options.insert("attachment_id".into(), json!(positional[1]));
+            "open_attachment"
+        }
         "detach" => {
             exactly(2, "detach <ID> <ATTACHMENT_ID>")?;
             options.insert("id".into(), json!(positional[0]));
@@ -2063,7 +2119,7 @@ pub fn parse_command(args: &[String]) -> Result<Command, CoreError> {
         "export" => {
             if let Some(extra) = positional.get(1) {
                 return Err(CoreError::invalid(format!(
-                    "Unexpected '{extra}'. Usage: openboard export [FILE] [--project PROJECT]"
+                    "Unexpected '{extra}'. Usage: openboard export [FILE] [--project PROJECT] [--plain]"
                 )));
             }
             if let Some(file) = positional.first() {
@@ -2811,6 +2867,7 @@ mod tests {
                 "link_task",
                 "unlink_task",
                 "list_attachments",
+                "open_attachment",
                 "add_attachment",
                 "remove_attachment",
                 "get_history",

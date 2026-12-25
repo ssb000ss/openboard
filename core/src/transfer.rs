@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
-use crate::attachments;
+use crate::attachments::{self, Folder};
 use crate::db;
 use crate::error::CoreError;
 use crate::model::{
@@ -173,7 +173,7 @@ pub(crate) fn export_snapshot(
 pub(crate) fn write_bundle(
     json: &str,
     attachments: &[Attachment],
-    source_dir: Option<&Path>,
+    source: Option<Folder>,
     destination: &Path,
     projects: u32,
     tasks: u32,
@@ -206,20 +206,18 @@ pub(crate) fn write_bundle(
     let mut attachments_copied = 0u32;
     let mut attachments_missing = 0u32;
     for attachment in attachments {
-        let Some(dir) = source_dir else {
+        let Some(source) = source else {
             attachments_missing += 1;
             continue;
         };
-        let src_path = attachments::resolve_path(dir, &attachment.storage_key)?;
+        let src_path = attachments::resolve_path(source.dir, &attachment.storage_key)?;
         match fs::symlink_metadata(&src_path) {
             Err(error) if error.kind() == ErrorKind::NotFound => {
                 attachments_missing += 1;
             }
             Err(error) => return Err(error.into()),
             Ok(_) => {
-                let src_text =
-                    src_path.to_str().ok_or_else(|| CoreError::invalid("Attachment path contains invalid Unicode."))?;
-                attachments::copy_into_store(&staging_attachments, src_text, &attachment.storage_key)?;
+                attachments::copy_out(source.dir, &attachment.storage_key, source.key, &staging_attachments)?;
                 attachments_copied += 1;
             }
         }
@@ -263,7 +261,7 @@ pub(crate) fn read_and_validate_bundle(source: &Path) -> Result<PreparedBundle, 
 pub(crate) fn stage_bundle_attachments(
     bundle: &PreparedBundle,
     bundle_dir: &Path,
-    target_dir: &Path,
+    target: Folder,
     existing_tasks: &HashSet<String>,
     existing_keys: &HashMap<String, String>,
     mode: ImportMode,
@@ -295,7 +293,7 @@ pub(crate) fn stage_bundle_attachments(
             {
                 continue;
             }
-            let dest_path = attachments::resolve_path(target_dir, &attachment.storage_key)?;
+            let dest_path = attachments::resolve_path(target.dir, &attachment.storage_key)?;
             match fs::symlink_metadata(&dest_path) {
                 Ok(_) => continue,
                 Err(error) if error.kind() == ErrorKind::NotFound => {}
@@ -315,7 +313,7 @@ pub(crate) fn stage_bundle_attachments(
                     let src_text = src_path
                         .to_str()
                         .ok_or_else(|| CoreError::invalid("Attachment path contains invalid Unicode."))?;
-                    attachments::copy_into_store(target_dir, src_text, &attachment.storage_key)?;
+                    attachments::copy_into_store(target.dir, src_text, &attachment.storage_key, target.key)?;
                     created_keys.push(attachment.storage_key.clone());
                     copied += 1;
                 }
@@ -324,7 +322,7 @@ pub(crate) fn stage_bundle_attachments(
         Ok(())
     })();
     if let Err(error) = copy_result {
-        attachments::remove_files_best_effort(Some(target_dir), &created_keys);
+        attachments::remove_files_best_effort(Some(target.dir), &created_keys);
         return Err(error);
     }
     Ok((created_keys, copied, missing))
@@ -1261,10 +1259,25 @@ mod tests {
         let (from, to) = (root.join("from"), root.join("to"));
         fs::create_dir_all(&from).unwrap();
         let keys: Vec<String> = (0..2).map(|_| uuid::Uuid::new_v4().simple().to_string()).collect();
+        let listed: Vec<Attachment> = keys
+            .iter()
+            .map(|key| Attachment {
+                id: key.clone(),
+                task_id: String::new(),
+                filename: "file".into(),
+                storage_key: key.clone(),
+                mime_type: String::new(),
+                size_bytes: 4,
+                created_at: 0,
+            })
+            .collect();
         // Over the size limit, without writing that much.
         File::create(from.join(&keys[0])).unwrap().set_len(crate::model::MAX_ATTACHMENT_BYTES as u64 + 1).unwrap();
         fs::write(from.join(&keys[1]), b"fine").unwrap();
-        assert!(attachments::copy_missing(&keys, &[from], &to).is_err());
+        assert!(
+            attachments::copy_missing(&listed, &[Folder { dir: &from, key: None }], Folder { dir: &to, key: None })
+                .is_err()
+        );
         assert!(!to.join(&keys[0]).exists());
         assert_eq!(fs::read(to.join(&keys[1])).unwrap(), b"fine");
         assert_eq!(fs::read_dir(&to).unwrap().count(), 1);
