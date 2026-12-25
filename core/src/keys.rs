@@ -44,7 +44,7 @@ const RECOVERY_PASSES: u32 = 1;
 pub struct RecoveryKey(Zeroizing<[u8; RECOVERY_BYTES]>);
 
 impl RecoveryKey {
-    fn generate() -> Result<Self, CoreError> {
+    pub(crate) fn generate() -> Result<Self, CoreError> {
         let mut key = Self(Zeroizing::new([0; RECOVERY_BYTES]));
         fill_random(key.0.as_mut_slice())?;
         Ok(key)
@@ -88,6 +88,11 @@ impl RecoveryKey {
             text.push(char::from(ALPHABET[value]));
         }
         text
+    }
+
+    /// A key for something other than a store. `purpose` must never change for keys already written down.
+    pub(crate) fn key_for(&self, purpose: &[u8]) -> Result<Zeroizing<[u8; 32]>, CoreError> {
+        derive(self.0.as_slice(), purpose, RECOVERY_MEMORY_KIB, RECOVERY_PASSES)
     }
 
     fn store_key(&self) -> Result<StoreKey, CoreError> {
@@ -332,7 +337,12 @@ pub(crate) fn open_key_copy(
     if fits(&key)? { Ok(key) } else { Err(wrong()) }
 }
 
-fn derive(secret: &[u8], salt: &[u8], memory_kib: u32, passes: u32) -> Result<Zeroizing<[u8; 32]>, CoreError> {
+pub(crate) fn derive(
+    secret: &[u8],
+    salt: &[u8],
+    memory_kib: u32,
+    passes: u32,
+) -> Result<Zeroizing<[u8; 32]>, CoreError> {
     let params = Params::new(memory_kib, passes, 1, Some(32)).map_err(|_| damaged())?;
     let mut key = Zeroizing::new([0; 32]);
     Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
@@ -362,11 +372,11 @@ fn with_suffix(path: &str, suffix: &str) -> PathBuf {
     PathBuf::from(format!("{path}{suffix}"))
 }
 
-fn to_hex(bytes: &[u8]) -> String {
+pub(crate) fn to_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-fn from_hex(text: &str) -> Option<Vec<u8>> {
+pub(crate) fn from_hex(text: &str) -> Option<Vec<u8>> {
     if !text.bytes().all(|byte| byte.is_ascii_hexdigit()) || !text.len().is_multiple_of(2) {
         return None;
     }

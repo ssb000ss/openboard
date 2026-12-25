@@ -96,6 +96,10 @@ impl ProjectStore {
     pub(crate) fn files(&self) -> Arc<Files> {
         Arc::clone(&self.files)
     }
+
+    pub(crate) fn path(&self) -> &str {
+        &self.path
+    }
 }
 
 #[uniffi::export]

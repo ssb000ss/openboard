@@ -25,6 +25,7 @@ mod sealed;
 mod search;
 mod store;
 mod transfer;
+mod vault;
 
 pub use attachments::AttachmentCopies;
 pub use encryption::{StoreKey, decrypt_store, encrypt_store};
@@ -40,6 +41,10 @@ pub use model::{
 pub use search::SearchResults;
 pub use store::ProjectStore;
 pub use transfer::{BundleSummary, ImportMode, ImportSummary};
+pub use vault::{
+    NewVault, PasswordRules, Vault, VaultCode, VaultEntry, VaultField, VaultFieldKind, VaultKind, VaultPastValue,
+    VaultStatus, create_vault_key_file, generate_password,
+};
 
 /// The `openboard` command, for the app's executable when it starts under that name.
 #[uniffi::export]
