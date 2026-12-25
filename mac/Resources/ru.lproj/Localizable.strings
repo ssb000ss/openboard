@@ -1070,3 +1070,20 @@
 "The recovery key wasn’t saved. Change the password to get a new one." = "Ключ восстановления не был сохранён. Смените пароль, чтобы получить новый.";
 "I Have the Key" = "Ключ у меня есть";
 "Robot" = "Робот";
+
+/* Secrets from KeePass */
+"Import from KeePass" = "Импорт из KeePass";
+"Import from KeePass…" = "Импортировать из KeePass…";
+"Import from KeePass… (⌥⌘I)" = "Импортировать из KeePass… (⌥⌘I)";
+"Import" = "Импортировать";
+"Entries, groups, one-time codes, and earlier passwords are added to this project’s secrets. The file itself doesn’t change, and its recycle bin is left out." = "Записи, группы, одноразовые коды и прежние пароли добавятся в доступы этого проекта. Сам файл не изменится, а его корзина не импортируется.";
+"No KeePass file chosen" = "Файл KeePass не выбран";
+"Password of the KeePass file" = "Пароль файла KeePass";
+"It also needs a key file" = "Нужен ещё и файл-ключ";
+"These attached files aren’t text, so they weren’t imported. They are still in the KeePass file:" = "Эти вложения не текстовые, поэтому не импортированы. Они остались в файле KeePass:";
+"1 entry was added." = "Добавлена 1 запись.";
+"1 entry was here already." = "1 запись здесь уже была.";
+"password key import kdbx" = "пароль ключ импорт kdbx password import";
+"Tags" = "Метки";
+"Expires" = "Истекает";
+"Untitled" = "Без названия";

@@ -100,6 +100,7 @@ struct SecretsBrowser: View {
             } actions: {
                 if opened.query.isEmpty {
                     Button("New Entry") { model.newSecret() }.glassButton(prominent: true)
+                    Button("Import from KeePass…") { model.importSecrets() }.glassButton()
                 }
             }
             .frame(maxHeight: .infinity)

@@ -172,6 +172,10 @@ private struct TabActions: View {
         case .secrets:
             if model.openSecrets != nil {
                 HStack(spacing: 10) {
+                    Button { model.importSecrets() } label: { Image(systemName: "square.and.arrow.down") }
+                        .glassButton(circle: true)
+                        .help("Import from KeePass… (⌥⌘I)")
+                        .accessibilityLabel("Import from KeePass…")
                     Button { model.secretsDialog = .changePassword(projectID: project.id) } label: { Image(systemName: "key.horizontal") }
                         .glassButton(circle: true)
                         .help("Change Password…")

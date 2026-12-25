@@ -662,5 +662,45 @@
 			<string>%lld задачи</string>
 		</dict>
 	</dict>
+	<key>%lld entries were added.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Добавлена %lld запись.</string>
+			<key>few</key>
+			<string>Добавлено %lld записи.</string>
+			<key>many</key>
+			<string>Добавлено %lld записей.</string>
+			<key>other</key>
+			<string>Добавлено %lld записи.</string>
+		</dict>
+	</dict>
+	<key>%lld entries were here already.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld запись здесь уже была.</string>
+			<key>few</key>
+			<string>%lld записи здесь уже были.</string>
+			<key>many</key>
+			<string>%lld записей здесь уже были.</string>
+			<key>other</key>
+			<string>%lld записи здесь уже были.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

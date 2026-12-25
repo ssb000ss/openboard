@@ -9,6 +9,7 @@
 
 mod code;
 mod file;
+mod keepass;
 mod password;
 
 use std::collections::{BTreeSet, HashSet};

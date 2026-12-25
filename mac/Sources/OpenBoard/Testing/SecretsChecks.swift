@@ -37,6 +37,7 @@ enum SecretsChecks {
         await fill(model, project, main)
         await checkClipboard()
         await checkLocking(model, project, main)
+        await checkImport(model, project, main)
         await checkDisk(model, project)
         await checkAppLock(project)
     }
@@ -212,12 +213,53 @@ enum SecretsChecks {
         check(secrets.opened.isEmpty, "locking while it opens keeps it locked")
     }
 
+    /// Files KeePassXC reads too, from the core's tests (`APP_KEEPASS_SAMPLES`).
+    private static func checkImport(_ model: AppModel, _ project: Project, _ main: NSWindow) async {
+        let secrets = model.secrets
+        guard let samples = ProcessInfo.processInfo.environment["APP_KEEPASS_SAMPLES"] else { return check(false, "no KeePass samples") }
+        do { try await secrets.unlock(project.id, password: password, keyFile: nil) } catch { return check(false, "unlocking: \(error.userMessage)") }
+        model.importSecrets()
+        await LockChecks.pause()
+        if let sheet = main.attachedSheet { await capture(sheet, "import") } else { check(false, "no import sheet") }
+        model.secretsDialog = nil
+        await LockChecks.pause()
+
+        model.secretsDialog = .importKeePass(path: samples + "/keepass-3.1.kdbx", projectID: project.id)
+        await LockChecks.pause()
+        guard let sheet = main.attachedSheet else { return check(false, "no import sheet with a file") }
+        for (text, count, name) in [("wrong", 5, "import-wrong"), ("old password", 6, "import-done")] {
+            LockChecks.fill(sheet, [text])
+            await LockChecks.pause()
+            LockChecks.pressReturn(in: sheet)
+            await LockChecks.pause()
+            await LockChecks.wait { !secrets.isBusy }
+            await LockChecks.pause()
+            check(secrets.opened[project.id]?.entries.count == count, "the password “\(text)” leaves \(count) entries")
+            await capture(sheet, name)
+        }
+        model.secretsDialog = nil
+        await LockChecks.pause()
+
+        do {
+            let result = try await secrets.importKeePass(
+                project.id, path: samples + "/keepassxc.kdbx", password: "sample password", keyFile: samples + "/keepassxc.keyx"
+            )
+            check(result.added == 5 && result.leftOut == ["Web: logo.png"], "a KeePassXC file with a key file comes in")
+        } catch { check(false, "importing: \(error.userMessage)") }
+        let imported = secrets.opened[project.id]?.entries.first { $0.title == "GitHub" && $0.group == "Web" }
+        check(imported != nil && secrets.opened[project.id]?.groups.contains("Servers/Test - QA") == true, "with its groups")
+        secrets.select(entry: imported?.id, in: project.id)
+        await LockChecks.pause()
+        await capture(main, "imported")
+        secrets.lockAll()
+    }
+
     private static func checkDisk(_ model: AppModel, _ project: Project) async {
         let folder = URL(fileURLWithPath: Launch.storePath).deletingLastPathComponent()
         check(Backups.backUp(model: model), "a backup is written")
         let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
         check(files.filter { $0.pathExtension == "obvault" }.count >= 2, "the vault and its backup are there")
-        for text in [marker, "octocat", "Web server", password] {
+        for text in [marker, "octocat", "Web server", "from 3.1", "r3covery", password] {
             let found = files.filter { (try? Data(contentsOf: $0))?.range(of: Data(text.utf8)) != nil }.map(\.lastPathComponent)
             check(found.isEmpty, "nothing on the disk shows \(text): \(found)")
         }

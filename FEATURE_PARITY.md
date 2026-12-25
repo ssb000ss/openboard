@@ -154,7 +154,7 @@ Headline gaps:
 | Archive and unarchive modules | ✅ Archived section on Modules; archived modules and their pins are hidden from the sidebar | ❌ | ❌ |
 | Module delete confirmation | ❌ immediate | ✅ confirms | ✅ confirms |
 | Labels tab + management (add/rename/recolor/delete) | ✅ managed in Project Settings; tab is display + "View on Board" | ✅ managed in Project Settings; tab adds progress bars | ✅ managed on Labels page |
-| Secrets tab (a project's passwords, keys, and one-time codes in an encrypted vault with its own password) | ✅ groups, search, generator, earlier values, key file, recovery key | ❌ | ❌ |
+| Secrets tab (a project's passwords, keys, and one-time codes in an encrypted vault with its own password) | ✅ groups, search, generator, earlier values, key file, recovery key, import from KeePass | ❌ | ❌ |
 | Pin task/module to sidebar + reorder pins | ✅ drag reorder | ✅ native drag + Move up/down | ◐ Move up/down via context menu only |
 | Foldable sidebar sections (Pinned/Modules/Labels) | ✅ remembered globally by name | ✅ remembered globally by key | ❌ sections always expanded |
 | Cycles tab/page/picker/pins | ❌ | ❌ | ❌ (core store CRUD exists, no CLI either; see Appendix A) |

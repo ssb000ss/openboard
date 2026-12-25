@@ -73,6 +73,9 @@ struct AppCommands: Commands {
             Button("New Secret Entry…") { model?.newSecret() }
                 .keyboardShortcut("n", modifiers: [.command, .option])
                 .disabled(model?.openSecrets == nil)
+            Button("Import from KeePass…") { model?.importSecrets() }
+                .keyboardShortcut("i", modifiers: [.command, .option])
+                .disabled(model?.openSecrets == nil)
             Button("Lock Secrets") { model?.secrets.lockAll() }
                 .keyboardShortcut("l", modifiers: [.command, .shift])
                 .disabled(model?.secrets.opened.isEmpty != false)

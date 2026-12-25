@@ -262,6 +262,9 @@
 "The secrets changed on the disk. Lock and unlock them, then try again." = "Доступы изменились на диске. Заблокируйте и снова откройте их, затем повторите.";
 "There is a file with this name already. Choose another name." = "Файл с таким именем уже есть. Выберите другое имя.";
 "There is a group with this name already." = "Группа с таким названием уже есть.";
+"The password or the key file is wrong." = "Неверный пароль или файл-ключ.";
+"This KeePass file is damaged, or of a kind that can't be read." = "Файл KeePass повреждён или такого вида, который не читается.";
+"This isn't a KeePass file." = "Это не файл KeePass.";
 "These secrets are locked." = "Эти доступы заблокированы.";
 "This project has no secrets yet." = "В этом проекте пока нет доступов.";
 "This project has secrets already." = "В этом проекте уже есть доступы.";

@@ -6,6 +6,8 @@ import SwiftUI
 enum SecretsDialog: Identifiable {
     case edit(VaultEntry, projectID: String)
     case changePassword(projectID: String)
+    /// The KeePass file at `path`, or one still to choose.
+    case importKeePass(path: String?, projectID: String)
     /// A new group in `parent`, or a new name for the group `path`.
     case newGroup(parent: String, projectID: String)
     case renameGroup(path: String, projectID: String)
@@ -17,6 +19,7 @@ enum SecretsDialog: Identifiable {
         switch self {
         case .edit(let entry, _): "edit-\(entry.id)"
         case .changePassword: "password"
+        case .importKeePass: "import"
         case .newGroup(let parent, _): "new-\(parent)"
         case .renameGroup(let path, _): "rename-\(path)"
         case .deleteEntry(let entry, _): "delete-\(entry.id)"
@@ -27,7 +30,7 @@ enum SecretsDialog: Identifiable {
 
     var isSheet: Bool {
         switch self {
-        case .edit, .changePassword, .newGroup, .renameGroup: true
+        case .edit, .changePassword, .importKeePass, .newGroup, .renameGroup: true
         case .deleteEntry, .deleteGroup, .forgetPast: false
         }
     }
@@ -161,6 +164,18 @@ final class Secrets {
         }.value
         keep(recoveryKey, for: projectID)
         try refreshStatus(of: projectID)
+    }
+
+    func importKeePass(_ projectID: String, path: String, password: String, keyFile: String?) async throws -> KeePassImport {
+        guard !isBusy, let vault = opened[projectID]?.vault else { throw CoreError.Locked }
+        isBusy = true
+        defer { isBusy = false }
+        let names = KeePassNames.localized
+        let result = try await Task.detached {
+            try vault.importKeepass(path: path, password: password, keyFile: keyFile, names: names)
+        }.value
+        try reload(projectID)
+        return result
     }
 
     private func keep(_ recoveryKey: String, for projectID: String) {

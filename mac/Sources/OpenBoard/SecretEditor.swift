@@ -283,6 +283,7 @@ struct SecretsDialogs: ViewModifier {
         switch dialog {
         case .edit(let entry, let projectID): SecretEditor(model: model, projectID: projectID, entry: entry)
         case .changePassword(let projectID): SecretsPasswordSheet(secrets: model.secrets, projectID: projectID)
+        case .importKeePass(let path, let projectID): SecretsImportSheet(secrets: model.secrets, projectID: projectID, path: path)
         case .newGroup(let parent, let projectID): SecretGroupSheet(model: model, projectID: projectID, parent: parent, path: nil)
         case .renameGroup(let path, let projectID):
             SecretGroupSheet(model: model, projectID: projectID, parent: GroupPath.parent(path), path: path)
@@ -316,7 +317,7 @@ struct SecretsDialogs: ViewModifier {
             case .deleteGroup(let path, let projectID): try model.secrets.change(projectID) { try $0.deleteGroup(path: path) }
             case .forgetPast(let entry, let projectID):
                 try model.secrets.change(projectID) { try $0.forgetPastValues(entryId: entry.id) }
-            case .edit, .changePassword, .newGroup, .renameGroup: break
+            case .edit, .changePassword, .importKeePass, .newGroup, .renameGroup: break
             }
         }
         model.secretsDialog = nil
@@ -335,6 +336,11 @@ extension AppModel {
     func newSecret() {
         guard let (project, opened) = openSecrets else { return }
         secretsDialog = .edit(.new(in: opened.group ?? ""), projectID: project.id)
+    }
+
+    func importSecrets() {
+        guard let (project, _) = openSecrets else { return }
+        secretsDialog = .importKeePass(path: nil, projectID: project.id)
     }
 
     func editSecret(_ entry: VaultEntry, in projectID: String) {

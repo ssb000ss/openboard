@@ -1,12 +1,12 @@
 use super::*;
 
-const PASSWORD: &str = "длинный пароль 1";
+pub(super) const PASSWORD: &str = "длинный пароль 1";
 const VALUE: &str = "s3cret-VALUE-никому";
 
-struct Folder(PathBuf);
+pub(super) struct Folder(PathBuf);
 
 impl Folder {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self(std::env::temp_dir().join(format!("openboard-vault-{}", uuid::Uuid::new_v4())))
     }
 
@@ -18,7 +18,7 @@ impl Folder {
         self.0.join("Vaults").join(format!("{project}.obvault"))
     }
 
-    fn path(&self, name: &str) -> String {
+    pub(super) fn path(&self, name: &str) -> String {
         self.0.join(name).to_string_lossy().into_owned()
     }
 }
@@ -47,12 +47,12 @@ fn login(title: &str, password: &str) -> VaultEntry {
     }
 }
 
-fn message<T>(result: Result<T, CoreError>) -> String {
+pub(super) fn message<T>(result: Result<T, CoreError>) -> String {
     result.err().expect("it should be refused").to_string()
 }
 
 /// A store with the projects `ozen` and `other`, and a vault with one entry in `ozen`.
-fn filled(folder: &Folder) -> (Arc<ProjectStore>, String, String, NewVault, String) {
+pub(super) fn filled(folder: &Folder) -> (Arc<ProjectStore>, String, String, NewVault, String) {
     let store = folder.store();
     let ozen = store.create_project("ozen".into()).unwrap().id;
     let other = store.create_project("other".into()).unwrap().id;

@@ -31,6 +31,8 @@ chacha20poly1305 = { version = "0.11", default-features = false, features = ["al
 hmac = "0.13"
 sha1 = "0.11"
 sha2 = "0.11"
+# Reads KeePass files into a vault (vault/keepass.rs).
+keepass = { version = "0.18.9", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
@@ -57,6 +59,10 @@ keyring = { version = "3.6", features = ["sync-secret-service", "crypto-rust", "
 [profile.dev.package]
 argon2.opt-level = 3
 blake2.opt-level = 3
+# The same for the key of a KeePass file.
+rust-argon2.opt-level = 3
+aes.opt-level = 3
+keepass.opt-level = 3
 
 [profile.release]
 codegen-units = 1
