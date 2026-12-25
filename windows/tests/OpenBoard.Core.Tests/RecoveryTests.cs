@@ -30,6 +30,7 @@ public class RecoveryTests
 
     [Theory]
     [InlineData("database disk image is malformed", "recent backup")]
+    [InlineData("OpenBoard is locked. Unlock it in the app, then try again.", "protected with a password")]
     [InlineData("database is locked", "Another program")]
     [InlineData("The process cannot access the file because it is being used by another process.", "Another program")]
     [InlineData("unable to open database file", "permission")]
