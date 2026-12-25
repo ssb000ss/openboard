@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>com.igorsyrbu.openboard</string>
-<key>CFBundleName</key><string>OpenBoard</string>
-<key>CFBundleDisplayName</key><string>OpenBoard</string>
+<key>CFBundleIdentifier</key><string>__BUNDLE_ID__</string>
+<key>CFBundleName</key><string>__APP_NAME__</string>
+<key>CFBundleDisplayName</key><string>__APP_NAME__</string>
 <key>CFBundleExecutable</key><string>OpenBoard</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>OAIconStyle</key><string>__ICON__</string>

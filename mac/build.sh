@@ -5,6 +5,9 @@
 #
 # Usage: mac/build.sh            release build, install
 #        mac/build.sh --debug    debug Swift build, install
+#        mac/build.sh --dev      build OpenBoard Dev instead: installed beside OpenBoard with its own
+#                                data, settings, and build output; OpenBoard and the openboard
+#                                command on PATH stay as they are
 #        mac/build.sh --open     install, then restart the app
 #        mac/build.sh --dmg      install, then write dist/OpenBoard-<version>.dmg
 #        mac/build.sh --clean    remove all build output and stop (the installed app and your data stay)
@@ -19,7 +22,19 @@ name=OpenBoard
 version=${VERSION:-0.1.0}
 config=release
 [[ " $* " == *" --debug "* ]] && config=debug
-scratch="$HOME/Library/Developer/$name/build"
+# The app's name and bundle id; the executable inside is called $name either way.
+app_name=$name
+bundle_id=com.igorsyrbu.openboard
+variant=()
+default_look=light
+if [[ " $* " == *" --dev "* ]]; then
+  [[ " $* " == *" --dmg "* ]] && { echo "--dev is for this Mac only; it can't be combined with --dmg"; exit 1; }
+  app_name="$name Dev"
+  bundle_id=$bundle_id.dev
+  variant=(-Xswiftc -DOPENBOARD_DEV)
+  default_look=dark
+fi
+scratch="$HOME/Library/Developer/$app_name/build"
 rust_lib="$root/core/target/release/libopenboard_core"
 dist="$root/dist"
 
@@ -68,7 +83,7 @@ bin="$swift_scratch/$config/$name"
 # SwiftPM does not track the Rust archive, so force a relink when it changed.
 [[ -f "$bin" && "$rust_lib.a" -nt "$bin" ]] && rm -f "$bin"
 build_log=$(mktemp)
-swift_build() { swift build -c "$config" --product "$name" --scratch-path "$swift_scratch" "${test_tools[@]}" > "$build_log" 2>&1; }
+swift_build() { swift build -c "$config" --product "$name" --scratch-path "$swift_scratch" "${test_tools[@]}" "${variant[@]}" > "$build_log" 2>&1; }
 if ! swift_build; then
   # A Swift compiler that crashes (a signal) on the size optimizer gets one more try with -O.
   if [[ "$config" == release ]] && grep -q "due to signal" "$build_log"; then
@@ -99,8 +114,8 @@ stale=$(find Sources -name '*.swift' -newer "$bin" | head -1)
 [[ -z "$stale" ]] || { echo "build failed: binary is older than $stale"; exit 1; }
 
 # The icon style and look chosen in Settings › Icon, unless APP_ICON and APP_ICON_LOOK name them.
-icon_style=${APP_ICON:-$(defaults read com.igorsyrbu.openboard appIcon 2>/dev/null || echo columns)}
-icon_look=${APP_ICON_LOOK:-$(defaults read com.igorsyrbu.openboard appIconLook 2>/dev/null || echo light)}
+icon_style=${APP_ICON:-$(defaults read $bundle_id appIcon 2>/dev/null || echo columns)}
+icon_look=${APP_ICON_LOOK:-$(defaults read $bundle_id appIconLook 2>/dev/null || echo $default_look)}
 icon_tool="$scratch/make_icon"
 if [[ ! -x "$icon_tool" || tools/make_icon.swift -nt "$icon_tool" || Sources/$name/AppIconArt.swift -nt "$icon_tool" ]]; then
   swiftc -parse-as-library -O tools/make_icon.swift Sources/$name/AppIconArt.swift -o "$icon_tool"
@@ -113,7 +128,7 @@ if [[ ! -f "$icon" || "$icon_tool" -nt "$icon" ]]; then
   iconutil -c icns "$iconset" -o "$icon"
 fi
 
-app="$HOME/Applications/$name.app"
+app="$HOME/Applications/$app_name.app"
 mkdir -p "$HOME/Applications"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -127,7 +142,7 @@ cp -R Resources/TilePictures "$app/Contents/Resources/"
 # the disk ignores case, and MacOS/openboard would overwrite MacOS/OpenBoard.
 mkdir -p "$app/Contents/Helpers"
 ln -s "../MacOS/$name" "$app/Contents/Helpers/openboard"
-sed -e "s/__VERSION__/$version/" -e "s/__BUILD__/$(date +%Y%m%d%H%M)/" -e "s/__ICON__/$icon_style/" -e "s/__ICON_LOOK__/$icon_look/" Info.plist.in > "$app/Contents/Info.plist"
+sed -e "s/__APP_NAME__/$app_name/" -e "s/__BUNDLE_ID__/$bundle_id/" -e "s/__VERSION__/$version/" -e "s/__BUILD__/$(date +%Y%m%d%H%M)/" -e "s/__ICON__/$icon_style/" -e "s/__ICON_LOOK__/$icon_look/" Info.plist.in > "$app/Contents/Info.plist"
 xattr -cr "$app"
 # The Keychain remembers "Always Allow" for the app's signature. An ad hoc one is a hash of the
 # binary and changes with every build, so local builds sign with this Mac's Apple Development
@@ -141,11 +156,15 @@ if [[ -z $identity && " $* " != *" --dmg "* ]]; then
 fi
 codesign --force --sign "${identity:--}" "$app" 2>&1 | grep -v "replacing existing signature" || true
 echo "installed $app ($(du -sh "$app" | cut -f1))"
-# A link on PATH so any shell or agent can run `openboard`.
-cli_link="$HOME/.local/bin/openboard"
-mkdir -p "${cli_link:h}"
-[[ -L "$cli_link" || ! -e "$cli_link" ]] && ln -sf "$app/Contents/Helpers/openboard" "$cli_link"
-[[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || echo "note: add ~/.local/bin to PATH to run openboard from anywhere"
+if [[ $app_name != "$name" ]]; then
+  echo "its command: \"$app/Contents/Helpers/openboard\""
+else
+  # A link on PATH so any shell or agent can run `openboard`.
+  cli_link="$HOME/.local/bin/openboard"
+  mkdir -p "${cli_link:h}"
+  [[ -L "$cli_link" || ! -e "$cli_link" ]] && ln -sf "$app/Contents/Helpers/openboard" "$cli_link"
+  [[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || echo "note: add ~/.local/bin to PATH to run openboard from anywhere"
+fi
 
 if [[ " $* " == *" --dmg "* ]]; then
   mkdir -p "$dist"
@@ -155,7 +174,7 @@ if [[ " $* " == *" --dmg "* ]]; then
 fi
 
 if [[ " $* " == *" --open "* ]]; then
-  osascript -e "quit app \"$name\"" 2>/dev/null || true
+  osascript -e "quit app \"$app_name\"" 2>/dev/null || true
   sleep 0.5
   open "$app"
 fi

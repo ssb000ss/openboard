@@ -7,6 +7,7 @@ import OpenBoardCore
 @main
 enum Entry {
     static func main() {
+        AppVariant.prepareEnvironment()
         let name = CommandLine.arguments.first.map { URL(fileURLWithPath: $0).lastPathComponent }
         if name == "openboard" {
             exit(runCommandLine(arguments: Array(CommandLine.arguments.dropFirst())))

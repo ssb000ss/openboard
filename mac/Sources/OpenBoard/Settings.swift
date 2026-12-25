@@ -56,7 +56,7 @@ enum SettingKey {
             appearance: AppAppearance.system.rawValue,
             accent: AccentChoice.blue.rawValue,
             appIcon: AppIconStyle.standard.rawValue,
-            appIconLook: AppIconLook.light.rawValue,
+            appIconLook: AppVariant.defaultIconLook.rawValue,
             density: CardDensity.comfortable.rawValue,
             showTaskID: true,
             showPriority: true,

@@ -95,7 +95,7 @@ enum Launch {
 
     static func start() -> Launch {
         let environment = ProcessInfo.processInfo.environment
-        let path = testStore ?? defaultStorePath()
+        let path = testStore ?? AppVariant.defaultStorePath
         // Test runs keep connector secrets in a file beside their store, never in the Keychain.
         if testStore != nil { setenv("OPENBOARD_SECRETS", "file", 1) }
         do {
@@ -121,12 +121,5 @@ enum Launch {
 
     static func isTemporary(_ path: String) -> Bool {
         path.hasPrefix("/tmp/") || path.hasPrefix("/private/tmp/")
-    }
-
-    private static func defaultStorePath() -> String {
-        URL.applicationSupportDirectory
-            .appending(path: "OpenBoard", directoryHint: .isDirectory)
-            .appending(path: "OpenBoard.sqlite")
-            .path(percentEncoded: false)
     }
 }
