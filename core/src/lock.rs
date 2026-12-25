@@ -529,9 +529,17 @@ mod tests {
                 for path in std::fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path()) {
                     if path.is_dir() {
                         folders.push(path);
-                    } else if ["Secret plan", "secret file"].iter().any(|text| {
-                        std::fs::read(&path).unwrap().windows(text.len()).any(|part| part == text.as_bytes())
-                    }) {
+                        continue;
+                    }
+                    // Windows lets nobody read a file that is locked, and the app's marker is.
+                    if cfg!(windows) && path.to_string_lossy().ends_with(".unlocked") {
+                        continue;
+                    }
+                    let bytes = std::fs::read(&path).unwrap();
+                    if ["Secret plan", "secret file"]
+                        .iter()
+                        .any(|text| bytes.windows(text.len()).any(|part| part == text.as_bytes()))
+                    {
                         found.push(path.strip_prefix(&self.folder).unwrap().to_string_lossy().into_owned());
                     }
                 }

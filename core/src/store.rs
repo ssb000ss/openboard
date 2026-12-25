@@ -44,6 +44,7 @@ impl ProjectStore {
 
     fn open_with(path: &str, key: Option<&StoreKey>) -> Result<Arc<Self>, CoreError> {
         let file = encryption::file_id(path);
+        encryption::still_there(path, file)?;
         let mut connection = if path == IN_MEMORY {
             Connection::open_in_memory()?
         } else {

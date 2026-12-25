@@ -42,7 +42,8 @@ const OTHER_OWNER: i32 = -25244;
 /// What reading an item found.
 pub(crate) enum Found<Key> {
     Key(Key),
-    /// There is an item, but this program may not read it.
+    /// There is an item, but this program may not read it. Only macOS does that.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Closed,
     Nothing,
 }

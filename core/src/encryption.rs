@@ -98,7 +98,7 @@ pub(crate) fn opens(path: &str, key: &StoreKey) -> Result<bool, CoreError> {
 }
 
 /// Which file is at `path` now, to notice that another process replaced it. Windows refuses to
-/// replace a file that is open, so there is nothing to notice there.
+/// replace a file that is open; there [`Replacing`] says that it's about to happen.
 #[cfg(unix)]
 pub(crate) fn file_id(path: &str) -> Option<(u64, u64)> {
     use std::os::unix::fs::MetadataExt;
@@ -113,7 +113,11 @@ pub(crate) fn file_id(_path: &str) -> Option<(u64, u64)> {
 /// Fails when the file at `path` isn't the one that was opened. Encrypting replaces the file, and what
 /// a process that still has the old one writes there would be lost.
 pub(crate) fn still_there(path: &str, opened: Option<(u64, u64)>) -> Result<(), CoreError> {
-    if opened.is_some() && opened != file_id(path) {
+    #[cfg(windows)]
+    let replaced = Replacing::is_on(Path::new(path));
+    #[cfg(not(windows))]
+    let replaced = false;
+    if replaced || (opened.is_some() && opened != file_id(path)) {
         return Err(CoreError::Storage {
             message: "The data file was replaced while it was being opened. Try again.".to_string(),
         });
@@ -258,18 +262,97 @@ fn copy_into(source: &Connection, working: &Path, key: &str) -> Result<i64, Core
     Ok(version)
 }
 
-/// Puts the file at `working` in the store's place in one step.
+/// Puts the file at `working` in the store's place in one step. The lock is kept until the new file is
+/// there, so no process can write to the old one in between.
+#[cfg(not(windows))]
 fn replace(store: &Path, working: &Path, source: Connection) -> Result<(), CoreError> {
-    // Windows can't replace an open file. Elsewhere the lock is kept until the new file is there, so
-    // no process can write to the old one in between.
-    if cfg!(windows) {
-        source.close().map_err(|(_, error)| error)?;
-        std::fs::rename(working, store)?;
-    } else {
-        std::fs::rename(working, store)?;
-        drop(source);
-    }
+    std::fs::rename(working, store)?;
+    drop(source);
     Ok(())
+}
+
+/// Puts the file at `working` in the store's place in one step. Windows can't replace a file that SQLite
+/// has open, so the lock has to go first. Whoever waited for it is told to leave, and the file is
+/// replaced only if nobody wrote to it since.
+#[cfg(windows)]
+fn replace(store: &Path, working: &Path, source: Connection) -> Result<(), CoreError> {
+    let _replacing = Replacing::start(store)?;
+    let copied = first_page(&mut std::fs::File::open(store)?)?;
+    source.close().map_err(|(_, error)| error)?;
+    swap_if_unchanged(store, working, &copied)
+}
+
+/// Replaces the file at `store` if its first page still is `copied`: every commit changes that page, and
+/// so does turning on WAL mode.
+#[cfg(windows)]
+fn swap_if_unchanged(store: &Path, working: &Path, copied: &[u8]) -> Result<(), CoreError> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const SHARE_READ_AND_DELETE: u32 = 0x1 | 0x4;
+    // While this is open nobody can open the file to write, and it can still be replaced.
+    let mut held = retry(|| std::fs::OpenOptions::new().read(true).share_mode(SHARE_READ_AND_DELETE).open(store))?;
+    if first_page(&mut held)? != copied {
+        return Err(CoreError::invalid("The data file was changed meanwhile. Try again."));
+    }
+    Ok(retry(|| std::fs::rename(working, store))?)
+}
+
+/// Tries again while another process has the file open.
+#[cfg(windows)]
+fn retry<T>(action: impl Fn() -> std::io::Result<T>) -> std::io::Result<T> {
+    let started = Instant::now();
+    loop {
+        match action() {
+            Err(error) if is_in_use(&error) && started.elapsed() < WAIT => std::thread::sleep(RETRY),
+            result => return result,
+        }
+    }
+}
+
+/// `ERROR_ACCESS_DENIED` (what replacing an open file answers) and `ERROR_SHARING_VIOLATION`.
+#[cfg(windows)]
+fn is_in_use(error: &std::io::Error) -> bool {
+    matches!(error.raw_os_error(), Some(5 | 32))
+}
+
+#[cfg(windows)]
+fn first_page(file: &mut std::fs::File) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+    const PAGE_BYTES: u64 = 4096;
+    let mut page = Vec::new();
+    file.take(PAGE_BYTES).read_to_end(&mut page)?;
+    Ok(page)
+}
+
+/// Says that the store is about to be replaced: a file beside it that is kept open. One left by a crash
+/// isn't open, so it means nothing and is removed.
+#[cfg(windows)]
+struct Replacing {
+    file: Option<std::fs::File>,
+    path: PathBuf,
+}
+
+#[cfg(windows)]
+impl Replacing {
+    fn start(store: &Path) -> Result<Self, CoreError> {
+        use std::os::windows::fs::OpenOptionsExt;
+        let path = beside(store, "replacing");
+        let file =
+            retry(|| std::fs::OpenOptions::new().write(true).create(true).truncate(true).share_mode(0).open(&path))?;
+        Ok(Self { file: Some(file), path })
+    }
+
+    fn is_on(store: &Path) -> bool {
+        std::fs::remove_file(beside(store, "replacing")).is_err_and(|error| is_in_use(&error))
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Replacing {
+    fn drop(&mut self) {
+        // Closed first: an open file can't be removed. One that stays means nothing.
+        self.file = None;
+        let _ = std::fs::remove_file(&self.path);
+    }
 }
 
 /// Makes `source` the only connection to its file, and keeps it so. Leaving WAL mode needs that, and
@@ -606,6 +689,45 @@ mod tests {
 
         let error = waiting.join().unwrap().expect("It opened the replaced file.");
         assert!(error.to_string().contains("replaced"), "{error}");
+        assert_eq!(folder.names(), ["OpenBoard.sqlite"]);
+    }
+
+    /// Windows has to let go of the file before it can be replaced. What was saved in that moment stays.
+    #[cfg(windows)]
+    #[test]
+    fn a_store_that_was_written_to_is_not_replaced() {
+        let folder = Folder::new();
+        let path = folder.store();
+        drop(ProjectStore::open(path.clone()).unwrap());
+        let working = beside(Path::new(&path), "encrypting");
+        std::fs::write(&working, "the copy").unwrap();
+        let source = Connection::open(&path).unwrap();
+        take_over(&source).unwrap();
+        let copied = first_page(&mut std::fs::File::open(&path).unwrap()).unwrap();
+        drop(source);
+        ProjectStore::open(path.clone()).unwrap().create_project("Late".to_string()).unwrap();
+
+        let error = swap_if_unchanged(Path::new(&path), &working, &copied).unwrap_err();
+        assert!(error.to_string().contains("changed meanwhile"), "{error}");
+        assert_eq!(ProjectStore::open(path.clone()).unwrap().projects(true).unwrap()[0].name, "Late");
+
+        let now = first_page(&mut std::fs::File::open(&path).unwrap()).unwrap();
+        swap_if_unchanged(Path::new(&path), &working, &now).unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"the copy");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn nobody_opens_a_store_that_is_being_replaced() {
+        let folder = Folder::new();
+        drop(ProjectStore::open(folder.store()).unwrap());
+        let replacing = Replacing::start(Path::new(&folder.store())).unwrap();
+        let error = ProjectStore::open(folder.store()).err().expect("It opened.");
+        assert!(error.to_string().contains("replaced"), "{error}");
+        drop(replacing);
+        // What a crash leaves doesn't lock anyone out.
+        std::fs::write(beside(Path::new(&folder.store()), "replacing"), "").unwrap();
+        drop(ProjectStore::open(folder.store()).unwrap());
         assert_eq!(folder.names(), ["OpenBoard.sqlite"]);
     }
 
