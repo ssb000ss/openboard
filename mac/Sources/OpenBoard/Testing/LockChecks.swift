@@ -1,6 +1,7 @@
 #if TEST_TOOLS
 import AppKit
 import OpenBoardCore
+import UniformTypeIdentifiers
 
 /// With `APP_LOCK_CHECK=<folder>`, turns protection on through Settings, locks, unlocks, and turns it off
 /// again, as a person would. Logs `LOCK` lines, saves `lock-*.png`, and exits with status 1 on a failure.
@@ -34,7 +35,9 @@ enum LockChecks {
             return check(false, "no window")
         }
         check(await agent() == 0, "agents get in before protection")
+        attachFile(gate)
         await turnOn(gate, main: main)
+        await checkFiles(gate, main: main)
         await lockWhileWriting(gate, main: main)
         await unlock(gate, main: main)
         await sleep(gate)
@@ -93,14 +96,16 @@ enum LockChecks {
         pressReturn(in: sheet)
         await pause()
         check(gate.newProtection != nil, "Return doesn't pass over an unsaved key")
-        check(FileManager.default.fileExists(atPath: protection.unencryptedCopy), "the unencrypted copy is kept until then")
+        let copies = protection.unencryptedCopies
+        check(copies.count == 2 && copies.allSatisfy(FileManager.default.fileExists), "the unencrypted copies are kept until then")
         do { try gate.finishProtection(deletingCopy: false) } catch { check(false, "\(error)") }
         await pause()
-        check(gate.unencryptedCopies == [protection.unencryptedCopy], "Settings lists the copy that was kept")
+        check(gate.unencryptedCopies == copies, "Settings lists the copies that were kept")
         await capture(settings, "settings-copy")
         do { try gate.deleteUnencryptedCopies() } catch { check(false, "\(error)") }
         check(gate.unencryptedCopies.isEmpty, "and no longer once it is deleted")
-        check(!FileManager.default.fileExists(atPath: protection.unencryptedCopy), "the unencrypted copy is deleted")
+        check(!copies.contains(where: FileManager.default.fileExists), "the unencrypted copies are deleted")
+        check(readable().isEmpty, "nothing on the disk shows the data: \(readable())")
         await pause()
         check(settings.attachedSheet == nil, "the recovery key is gone")
         await capture(settings, "settings-on")
@@ -181,6 +186,62 @@ enum LockChecks {
             check(false, "turning off: \(error.userMessage)")
         }
         check(await agent() == 0, "agents get in without protection")
+        if let store = gate.model?.store, let attached {
+            check((try? String(contentsOfFile: store.attachmentPath(id: attached.id), encoding: .utf8)) == marker, "the attached file is readable again")
+        }
+        check(gate.model?.errorMessage == nil, "without a problem: \(gate.model?.errorMessage ?? "")")
+    }
+
+    // MARK: Files
+
+    private static let marker = "Words only this check writes"
+    private static var attached: Attachment?
+
+    private static var folder: URL { URL(fileURLWithPath: Launch.storePath).deletingLastPathComponent() }
+
+    /// Files beside the store that show what the check wrote.
+    private static func readable() -> [String] {
+        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+        return files.filter { (try? Data(contentsOf: $0))?.range(of: Data(marker.utf8)) != nil }.map(\.lastPathComponent)
+    }
+
+    private static func attachFile(_ gate: AppGate) {
+        let source = FileManager.default.temporaryDirectory.appending(path: "lock-check-\(UUID().uuidString).txt")
+        defer { try? FileManager.default.removeItem(at: source) }
+        guard let model = gate.model, var task = model.tasks.first,
+              (try? marker.write(to: source, atomically: true, encoding: .utf8)) != nil
+        else { return check(false, "no work item to attach a file to") }
+        task.notes = marker
+        _ = try? model.store.updateTask(task: task)
+        attached = model.attachFile(at: source, to: task.id)
+        check(Backups.backUp(model: model) && !readable().isEmpty, "a file, a backup, and notes to protect: \(readable())")
+    }
+
+    private static func checkFiles(_ gate: AppGate, main: NSWindow) async {
+        guard let model = gate.model, let attached else { return check(false, "no attached file") }
+        let type = UTType.encryptedExport
+        check(type.preferredFilenameExtension == Backups.encryptedExtension, "encrypted exports have a type: \(type.localizedDescription ?? "-")")
+        check(Backups.backUp(model: model), "a backup is written")
+        await pause()
+        check(readable().isEmpty, "and is encrypted: \(readable())")
+        let backups = (try? FileManager.default.contentsOfDirectory(at: Backups.folder(for: Launch.storePath), includingPropertiesForKeys: nil)) ?? []
+        check(backups.contains { $0.pathExtension == Backups.encryptedExtension } && !backups.contains { $0.pathExtension == "json" }, "backups are named as encrypted")
+        check(model.attachmentLocation(id: attached.id) == .available(nil), "the attached file is there")
+
+        model.selectedTaskID = attached.taskId
+        await pause()
+        check(readable().isEmpty, "showing it writes nothing readable")
+        await capture(main, "attachment")
+        guard let path = try? model.store.attachmentPath(id: attached.id) else { return check(false, "it doesn't open") }
+        let opened = URL(fileURLWithPath: path)
+        check((try? String(contentsOf: opened, encoding: .utf8)) == marker, "it opens")
+        let values = try? opened.deletingLastPathComponent().resourceValues(forKeys: [.isExcludedFromBackupKey])
+        check(values?.isExcludedFromBackup == true, "Time Machine leaves the opened copy out")
+        gate.lock()
+        await wait { !FileManager.default.fileExists(atPath: path) }
+        check(readable().isEmpty, "locking removes the opened copy: \(readable())")
+        try? await gate.unlock(password: password)
+        await pause()
     }
 
     // MARK: Helpers

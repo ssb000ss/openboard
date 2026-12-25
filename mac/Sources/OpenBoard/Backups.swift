@@ -1,9 +1,16 @@
 import Foundation
 
-/// Daily JSON exports next to the data file, so a bad import or a slip of the mouse can be undone.
+/// Daily exports next to the data file, so a bad import or a slip of the mouse can be undone.
 /// The attached files go beside them, once each for all backups (`back_up_attachments` in the core).
+/// In a protected store all of it is encrypted, and a backup opens with the password or the recovery key.
 enum Backups {
     static let kept = 14
+    /// Encrypted backups and exports end in this.
+    static let encryptedExtension = "openboard"
+
+    static func isBackup(_ file: URL) -> Bool {
+        ["json", encryptedExtension].contains(file.pathExtension)
+    }
 
     static func folder(for storePath: String) -> URL {
         URL(fileURLWithPath: storePath).deletingLastPathComponent().appending(path: "Backups", directoryHint: .isDirectory)
@@ -22,19 +29,20 @@ enum Backups {
 
     @discardableResult
     static func backUp(model: AppModel) -> Bool {
-        guard let json = model.exportJSON() else { return false }
         let folder = folder(for: model.storePath)
         let stamp = Date.now.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false))
             .replacingOccurrences(of: ":", with: "-")
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try json.write(to: folder.appending(path: "OpenBoard \(stamp).json"), atomically: true, encoding: .utf8)
+            let encrypted = model.store.isEncrypted()
+            let file = folder.appending(path: "OpenBoard \(stamp).\(encrypted ? encryptedExtension : "json")")
+            try model.store.writeExport(file: file.path, projectId: nil, encrypted: encrypted)
             model.defaults.set(Date.now.timeIntervalSince1970, forKey: SettingKey.lastBackupAt)
             prune(folder)
             backUpAttachments(model: model)
             return true
         } catch {
-            model.errorMessage = "Backup failed: \(error.localizedDescription)"
+            model.errorMessage = "Backup failed: \(error.userMessage)"
             return false
         }
     }
@@ -55,7 +63,7 @@ enum Backups {
 
     private static func prune(_ folder: URL) {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        let backups = files.filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent > $1.lastPathComponent }
+        let backups = files.filter(isBackup).sorted { $0.lastPathComponent > $1.lastPathComponent }
         for old in backups.dropFirst(kept) {
             try? FileManager.default.removeItem(at: old)
         }

@@ -138,6 +138,8 @@ final class AppGate {
         lockError = nil
         state = .ready(model)
         refreshCopies()
+        keepOpenedFilesOutOfBackups()
+        if let problem = core.takeFilesError() { model.errorMessage = problem }
         if isProtected, newProtection == nil, !warnedAboutRecoveryKey, defaults.bool(forKey: SettingKey.recoveryKeyUnsaved) {
             warnedAboutRecoveryKey = true
             model.errorMessage = "OpenBoard closed before you saved your recovery key. To get a new one, turn protection off and on again in Settings › Security."
@@ -155,6 +157,7 @@ final class AppGate {
         keptDraft = model.draftBeingEdited
         passwordForm = nil
         state = .locked
+        AttachmentThumbnailCache.removeAll()
         refreshTouchID()
         let previous = closing
         closing = Task {
@@ -258,6 +261,20 @@ final class AppGate {
         defaults.set(true, forKey: SettingKey.recoveryKeyUnsaved)
     }
 
+    /// Attachments someone opens are copied to this folder unencrypted until the app locks. Time Machine
+    /// shouldn't keep them longer than that.
+    private func keepOpenedFilesOutOfBackups() {
+        guard let path = core.openedFiles() else { return }
+        var folder = URL(fileURLWithPath: path, isDirectory: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        do {
+            try folder.setResourceValues(values)
+        } catch {
+            NSLog("Couldn't keep %@ out of backups: %@", path, error.localizedDescription)
+        }
+    }
+
     private func refreshCopies() {
         // Only a reminder in Settings, so a folder that can't be listed shows none.
         unencryptedCopies = isProtected ? (try? core.unencryptedCopies()) ?? [] : []
@@ -268,10 +285,14 @@ final class AppGate {
         for copy in unencryptedCopies { try FileManager.default.removeItem(atPath: copy) }
     }
 
-    /// The person has the recovery key and decided about the unencrypted copy.
+    /// The person has the recovery key and decided about the unencrypted copies.
     func finishProtection(deletingCopy: Bool) throws {
         guard let protection = newProtection else { return }
-        if deletingCopy { try FileManager.default.removeItem(atPath: protection.unencryptedCopy) }
+        if deletingCopy {
+            for copy in protection.unencryptedCopies where FileManager.default.fileExists(atPath: copy) {
+                try FileManager.default.removeItem(atPath: copy)
+            }
+        }
         newProtection = nil
         defaults.set(false, forKey: SettingKey.recoveryKeyUnsaved)
         refreshCopies()

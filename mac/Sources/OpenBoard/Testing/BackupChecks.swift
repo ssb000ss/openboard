@@ -30,14 +30,11 @@ extension SnapshotRunner {
 
         model.deleteTask(task)
         let backups = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        if let newest = backups.filter({ $0.pathExtension == "json" }).max(by: { $0.path < $1.path }),
-           let json = try? String(contentsOf: newest, encoding: .utf8) {
-            _ = model.importJSON(json, mode: .merge)
-            let copies = model.restoreAttachments(importedFrom: newest)
-            var text: String?
-            if case .available(let url) = model.attachmentLocation(id: file.id) {
-                text = try? String(contentsOf: url, encoding: .utf8)
-            }
+        if let newest = backups.filter(Backups.isBackup).max(by: { $0.path < $1.path }),
+           let export = try? model.store.openExport(file: newest.path, secret: nil) {
+            _ = model.importExport(export, mode: .merge)
+            let copies = model.restoreAttachments(of: export)
+            let text = (try? model.store.attachmentData(id: file.id)).map { String(decoding: $0, as: UTF8.self) }
             check(text == "attached", "BACKUP deleted, then imported -> restored \(copies?.copied ?? 0), reads '\(text ?? "-")'")
         } else {
             check(false, "BACKUP no backup file")

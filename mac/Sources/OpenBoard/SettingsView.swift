@@ -519,7 +519,9 @@ private struct DataSettings: View {
                         Button("Back Up Now") { Backups.backUp(model: model) }
                     }
                 } footer: {
-                    Text("Backups are JSON exports kept next to your data. The newest \(Backups.kept) are kept.")
+                    Text(model.store.isEncrypted()
+                        ? "Backups are kept encrypted next to your data and open with your password or recovery key. The newest \(Backups.kept) are kept."
+                        : "Backups are JSON exports kept next to your data. The newest \(Backups.kept) are kept.")
                         .foregroundStyle(.secondary)
                 }
                 Section {

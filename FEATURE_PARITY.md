@@ -27,7 +27,7 @@ symbol decides it, so "❌ GUI · ✅ CLI" counts as ❌).
 
 | Platform | ✅ Full | ◐ Partial | ❌ Missing in GUI | Rows |
 |---|---|---|---|---|
-| macOS | 107 | 12 | 12 | 131 |
+| macOS | 108 | 11 | 12 | 131 |
 | Windows | 88 | 27 | 16 | 131 |
 | Linux | 41 | 52 | 38 | 131 |
 
@@ -44,7 +44,7 @@ Headline gaps:
 - **Linux** has a solid core GUI but the longest missing list (no full connector
   management, commits, menu bar, settings search, edit sheet). Its single binary delegates all arguments to the core CLI, so it is
   **CLI-complete** despite the GUI gaps.
-- **Password protection** (encrypted data, lock screen, auto-lock) is on macOS only so far.
+- **Password protection** (encrypted data, files, and backups, lock screen, auto-lock) is on macOS only so far.
 - **Cycles are missing in all three GUIs and in the CLI/MCP**: the core store has full CRUD
   (reachable only through UniFFI/FFI, called by no GUI); cycle data round-trips through
   export/import/sync untouched. The sync feed (`changes`/`apply`/`batch`) is CLI-only on
@@ -192,7 +192,7 @@ Headline gaps:
 | Feature | macOS | Windows | Linux |
 |---|---|---|---|
 | Settings window with panes + search jump-to-setting | ✅ 880×700 default (resizable, Esc clears search then closes), 8 panes, ⌘F search, ⌘K handoff, scroll + highlight | ✅ 880×700 default (resizable, Esc clears search then closes), 6 panes (no Connectors), Ctrl+F search, Ctrl+K handoff | ◐ single 440px modal, subset of controls, no search, no panes |
-| Protect the data with a password (encrypted store, recovery key, change, turn off) | ◐ Settings › Security; backups, exports, and attached files aren't encrypted yet | ❌ | ❌ |
+| Protect the data with a password (encrypted store, recovery key, change, turn off) | ✅ Settings › Security; covers attached files, backups, exports, and connector files | ❌ | ❌ |
 | Lock screen with password and recovery key | ✅ | ❌ | ❌ |
 | Unlock with the system's biometrics | ✅ Touch ID | ❌ | ❌ |
 | Lock on sleep, after a time without input, and by hand | ✅ ⌃⌘L, menu, palette | ❌ | ❌ |

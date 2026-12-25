@@ -4,8 +4,9 @@ import OpenBoardCore
 import SwiftUI
 
 enum AttachmentLocation: Equatable {
-    case available(URL)
-    case missing(URL)
+    /// The file, or `nil` when it's encrypted and has to be opened first.
+    case available(URL?)
+    case missing
     case unavailable(String)
 }
 
@@ -288,9 +289,8 @@ extension AppModel {
     /// Resolves an attachment's local path and checks whether the file still exists on disk.
     func attachmentLocation(id: String) -> AttachmentLocation {
         do {
-            let path = try store.attachmentPath(id: id)
-            let url = URL(fileURLWithPath: path)
-            return FileManager.default.fileExists(atPath: path) ? .available(url) : .missing(url)
+            guard try store.attachmentExists(id: id) else { return .missing }
+            return .available(store.isEncrypted() ? nil : URL(fileURLWithPath: try store.attachmentPath(id: id)))
         } catch {
             return .unavailable(error.userMessage)
         }
@@ -344,24 +344,39 @@ extension AppModel {
     }
 
     func openAttachment(_ attachment: Attachment) {
-        switch attachmentLocation(id: attachment.id) {
-        case .available(let url):
+        withFile(of: attachment) { [weak self] url in
             if !NSWorkspace.shared.open(url) {
-                errorMessage = "Could not open “\(attachment.filename)”."
+                self?.errorMessage = "Could not open “\(attachment.filename)”."
             }
-        case .missing:
-            reloadTasks()
-            errorMessage = "“\(attachment.filename)” is missing from the attachments folder."
-        case .unavailable(let message):
-            reloadTasks()
-            errorMessage = message
         }
     }
 
     func revealAttachment(_ attachment: Attachment) {
+        withFile(of: attachment) { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
+    }
+
+    func copyAttachmentPath(_ attachment: Attachment) {
+        withFile(of: attachment) {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString($0.path, forType: .string)
+        }
+    }
+
+    /// Gives `use` a file to read. For an encrypted attachment that's a copy which goes when the app locks.
+    private func withFile(of attachment: Attachment, use: @escaping (URL) -> Void) {
         switch attachmentLocation(id: attachment.id) {
-        case .available(let url):
-            NSWorkspace.shared.activateFileViewerSelecting([url])
+        case .available(let url?):
+            use(url)
+        case .available(nil):
+            let store = store
+            Task {
+                // Off the main thread: it may be a large file.
+                let path = await Task.detached { Result { try store.attachmentPath(id: attachment.id) } }.value
+                switch path {
+                case .success(let path): use(URL(fileURLWithPath: path))
+                case .failure(let error): errorMessage = error.userMessage
+                }
+            }
         case .missing:
             reloadTasks()
             errorMessage = "“\(attachment.filename)” is missing from the attachments folder."
@@ -379,19 +394,20 @@ extension AppModel {
 
     // MARK: Export and import
 
-    func exportJSON() -> String? {
-        attempt { try store.exportJson() }
+    /// Writes everything, or one project, to `file`.
+    func export(_ project: Project? = nil, to file: URL, encrypted: Bool) {
+        attempt { try store.writeExport(file: file.path, projectId: project?.id, encrypted: encrypted) }
     }
 
-    func importJSON(_ json: String, mode: ImportMode) -> ImportSummary? {
-        let summary = attempt { try store.importJson(json: json, mode: mode) }
+    func importExport(_ export: ExportFile, mode: ImportMode) -> ImportSummary? {
+        let summary = attempt { try store.importExport(export: export, mode: mode) }
         reload()
         return summary
     }
 
-    /// After an import: the attached files the store lacks, from beside `file` or from the backups.
-    func restoreAttachments(importedFrom file: URL) -> AttachmentCopies? {
-        let copies = attempt { try store.restoreAttachments(importedFile: file.path) }
+    /// After an import: the attached files the store lacks, from beside the file or from the backups.
+    func restoreAttachments(of export: ExportFile) -> AttachmentCopies? {
+        let copies = attempt { try store.restoreExportedAttachments(export: export) }
         reloadTasks()
         return copies
     }

@@ -188,10 +188,6 @@ extension AppModel {
         isCreatingModule = true
     }
 
-    func exportProjectJSON(_ project: Project) -> String? {
-        attempt { try store.exportProjectJson(projectId: project.id) }
-    }
-
     func archiveProject(_ project: Project) {
         attempt { try store.setProjectArchived(id: project.id, archived: true) }
         reload()

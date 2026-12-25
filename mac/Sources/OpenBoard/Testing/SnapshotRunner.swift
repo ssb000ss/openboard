@@ -860,7 +860,7 @@ enum SnapshotRunner {
         NSApp.appearance = NSAppearance(named: .aqua)
         await checkArcLayout(model: model, window: window, output: output)
         await checkAgentEdits(model: model)
-        if let json = model.exportProjectJSON(first) {
+        if let json = try? model.store.exportProjectJson(projectId: first.id) {
             log("PROJECTMENU export one project -> \(json.components(separatedBy: "\"key\": ").count - 1) project key(s), \(json.count) bytes")
         }
     }
@@ -1735,7 +1735,7 @@ enum SnapshotRunner {
             failures += 1
         }
         if let missingAttachment = added.first(where: { $0.filename == "old-wireframe.pdf" }),
-           case .available(let storedURL) = model.attachmentLocation(id: missingAttachment.id)
+           case .available(let storedURL?) = model.attachmentLocation(id: missingAttachment.id)
         {
             try? FileManager.default.removeItem(at: storedURL)
         }

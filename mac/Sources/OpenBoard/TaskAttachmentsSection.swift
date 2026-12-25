@@ -136,11 +136,7 @@ private struct AttachmentRow: View {
                 model.openAttachment(attachment)
             } label: {
                 HStack(spacing: 8) {
-                    AttachmentThumbnail(
-                        storageKey: attachment.storageKey,
-                        mimeType: attachment.mimeType,
-                        location: location
-                    )
+                    AttachmentThumbnail(store: model.store, attachment: attachment, location: location)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(attachment.filename)
                             .font(.callout)
@@ -201,11 +197,9 @@ private struct AttachmentRow: View {
                 .disabled(!isAvailable)
             Button("Show in Finder") { model.revealAttachment(attachment) }
                 .disabled(!isAvailable)
-            if case .available(let url) = location {
-                Button("Copy Path") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(url.path, forType: .string)
-                }
+            // An encrypted file has no path to keep: the copy it opens as goes when the app locks.
+            if case .available(_?) = location {
+                Button("Copy Path") { model.copyAttachmentPath(attachment) }
             }
             Divider()
             Button("Remove Attachment", role: .destructive) {
@@ -233,12 +227,13 @@ private struct AttachmentRow: View {
 /// Cached thumbnail for a stored attachment, using QuickLookThumbnailing with a bounded ImageIO
 /// fallback for images and an SF Symbol fallback for non-thumbnail or missing files.
 private struct AttachmentThumbnail: View {
-    let storageKey: String
-    let mimeType: String
+    let store: ProjectStore
+    let attachment: Attachment
     let location: AttachmentLocation
     @ViewState private var loaded: NSImage?
     @Environment(\.displayScale) private var displayScale
 
+    private var storageKey: String { attachment.storageKey }
     private static let side: CGFloat = 30
     private static let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
 
@@ -269,9 +264,9 @@ private struct AttachmentThumbnail: View {
                 return
             }
             let image = await AttachmentThumbnailCache.load(
-                storageKey: storageKey,
+                attachment,
+                from: store,
                 url: url,
-                mimeType: mimeType,
                 pointSize: Self.side,
                 scale: max(displayScale, 1)
             )
@@ -282,7 +277,7 @@ private struct AttachmentThumbnail: View {
 
     private var taskID: String {
         switch location {
-        case .available(let url): "\(storageKey)|\(url.path)|\(Int(displayScale))"
+        case .available(let url): "\(storageKey)|\(url?.path ?? "encrypted")|\(Int(displayScale))"
         case .missing: "\(storageKey)|missing"
         case .unavailable: "\(storageKey)|unavailable"
         }
@@ -294,7 +289,7 @@ private struct AttachmentThumbnail: View {
         case .available:
             ZStack {
                 Color.secondary.opacity(0.12)
-                Image(systemName: Self.symbol(for: mimeType))
+                Image(systemName: Self.symbol(for: attachment.mimeType))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.secondary)
             }
@@ -344,19 +339,39 @@ enum AttachmentThumbnailCache {
         cache.removeObject(forKey: storageKey as NSString)
     }
 
+    /// The pictures of encrypted attachments go when the app locks.
+    static func removeAll() {
+        cache.removeAllObjects()
+    }
+
+    /// `url` is `nil` for an encrypted attachment. Only pictures of those are shown, read in memory: Quick
+    /// Look needs a readable file and keeps thumbnails of its own on the disk.
     static func load(
-        storageKey: String,
-        url: URL,
-        mimeType: String,
+        _ attachment: Attachment,
+        from store: ProjectStore,
+        url: URL?,
         pointSize: CGFloat,
         scale: CGFloat
     ) async -> NSImage? {
+        let storageKey = attachment.storageKey
         if let cached = image(for: storageKey) { return cached }
-        let isImage = mimeType.hasPrefix("image/")
+        let isImage = attachment.mimeType.hasPrefix("image/")
         let maxPixel = max(Int(ceil(pointSize * scale * 2)), 64)
-        let image = await generateQuickLookThumbnail(url: url, pointSize: pointSize, scale: scale)
-            ?? (isImage ? downsampleImage(url: url, maxPixelSize: maxPixel) : nil)
-        if let image {
+        let image: NSImage?
+        if let url {
+            image = await generateQuickLookThumbnail(url: url, pointSize: pointSize, scale: scale)
+                ?? (isImage ? downsampleImage(CGImageSourceCreateWithURL(url as CFURL, sourceOptions), maxPixelSize: maxPixel) : nil)
+        } else if isImage, attachment.sizeBytes <= largestPictureInMemory {
+            let picture = await Task.detached(priority: .utility) { () -> CGImage? in
+                guard let data = try? store.attachmentData(id: attachment.id) else { return nil }
+                return downsample(CGImageSourceCreateWithData(data as CFData, sourceOptions), maxPixelSize: maxPixel)
+            }.value
+            image = picture.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
+        } else {
+            image = nil
+        }
+        // Locked while it was read: don't keep it.
+        if let image, url != nil || store.isEncrypted() {
             cache.setObject(image, forKey: storageKey as NSString)
         }
         return image
@@ -376,20 +391,23 @@ enum AttachmentThumbnailCache {
         }
     }
 
-    nonisolated private static func downsampleImage(url: URL, maxPixelSize: Int) -> NSImage? {
-        let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions as CFDictionary) else {
-            return nil
+    private static let largestPictureInMemory: Int64 = 25 * 1024 * 1024
+    nonisolated private static var sourceOptions: CFDictionary { [kCGImageSourceShouldCache: false] as CFDictionary }
+
+    nonisolated private static func downsampleImage(_ source: CGImageSource?, maxPixelSize: Int) -> NSImage? {
+        downsample(source, maxPixelSize: maxPixelSize).map {
+            NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height))
         }
-        let thumbOptions: [CFString: Any] = [
+    }
+
+    nonisolated private static func downsample(_ source: CGImageSource?, maxPixelSize: Int) -> CGImage? {
+        guard let source else { return nil }
+        let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
         ]
-        guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbOptions as CFDictionary) else {
-            return nil
-        }
-        return NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 }

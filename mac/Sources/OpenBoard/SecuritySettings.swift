@@ -23,7 +23,7 @@ struct SecuritySettings: View {
                     }
                     .settingAnchor(.protection)
                 } footer: {
-                    Text("Encrypts your projects and tasks on this Mac and asks for a password to open them. \(Self.notCovered)")
+                    Text("Encrypts your projects, tasks, attached files, and backups on this Mac and asks for a password to open them.")
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -38,8 +38,9 @@ struct SecuritySettings: View {
         }
     }
 
-    private static let notCovered = """
-        Backups, exports, and attached files aren’t encrypted yet.
+    private static let covered = """
+        Your data, attached files, and backups are encrypted. A file you open from OpenBoard is copied unencrypted \
+        until the app locks. What Time Machine or another program saved earlier stays as it was.
         """
 
     @ViewBuilder
@@ -64,10 +65,10 @@ struct SecuritySettings: View {
                     }
                     .disabled(gate.model == nil)
                 } label: {
-                    Text("Unencrypted copy")
-                    Text("From before protection was turned on. It opens without the password.")
+                    Text("Unencrypted copies")
+                    Text("From before protection was turned on. They open without the password.")
                 }
-                .confirmationDialog("Delete the unencrypted copy?", isPresented: $isDeletingCopies) {
+                .confirmationDialog("Delete the unencrypted copies?", isPresented: $isDeletingCopies) {
                     Button("Delete", role: .destructive) {
                         do { try gate.deleteUnencryptedCopies() } catch { problem = error.userMessage }
                     }
@@ -76,7 +77,8 @@ struct SecuritySettings: View {
                 }
             }
         } footer: {
-            Text(Self.notCovered)
+            Text(Self.covered)
+                .multilineTextAlignment(.leading)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -193,7 +195,7 @@ private struct PasswordForm: View {
     private var explanation: String {
         switch purpose {
         case .turnOn: "Next you’ll get a recovery key. Without the password and the recovery key nobody can open your data, not even you."
-        case .turnOff: "Your data will be stored unencrypted, and OpenBoard will open without a password."
+        case .turnOff: "Your data, attached files, and backups will be stored unencrypted, and OpenBoard will open without a password."
         case .change: "The recovery key stays the same."
         }
     }
@@ -226,7 +228,7 @@ private struct PasswordForm: View {
     }
 }
 
-/// Shows the recovery key once, and asks what to do with the unencrypted copy of the data.
+/// Shows the recovery key once, and asks what to do with the unencrypted copies of the data.
 struct RecoveryKeySheet: View {
     let gate: AppGate
     let protection: Protection
@@ -247,19 +249,19 @@ struct RecoveryKeySheet: View {
                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
             Button("Copy", systemImage: "doc.on.doc", action: copy)
             Divider()
-            Text("Your data is encrypted now. An unencrypted copy from before is still beside it, in case something looks wrong. Until you delete it, it can be read without the password.")
+            Text("Your data is encrypted now. Unencrypted copies of it, your attached files, and your backups are still beside it, in case something looks wrong. Until you delete them, they can be read without the password.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Toggle("I saved the recovery key", isOn: $isSaved)
             if let problem { Text(problem).foregroundStyle(.red) }
             HStack {
-                Button("Show Copy in Finder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: protection.unencryptedCopy)])
+                Button("Show Copies in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting(protection.unencryptedCopies.map { URL(fileURLWithPath: $0) })
                 }
                 Spacer()
-                Button("Keep the Copy") { finish(deletingCopy: false) }
+                Button("Keep the Copies") { finish(deletingCopy: false) }
                     .disabled(!isSaved)
-                Button("Delete the Copy") { finish(deletingCopy: true) }
+                Button("Delete the Copies") { finish(deletingCopy: true) }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!isSaved)
             }

@@ -39,6 +39,7 @@ extension Error {
         case .Storage(let message), .InvalidInput(let message), .Import(let message): message
         case .NotFound: "That item no longer exists."
         case .Locked: "OpenBoard is locked."
+        case .NeedsPassword: "The file is encrypted. It needs the password or the recovery key it was made with."
         }
     }
 }
