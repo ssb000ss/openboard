@@ -20,7 +20,7 @@
 <key>NSHumanReadableCopyright</key><string>Open source. Your data stays on this Mac.</string>
 <key>UTExportedTypeDeclarations</key><array><dict>
 <key>UTTypeIdentifier</key><string>com.igorsyrbu.openboard.encrypted-export</string>
-<key>UTTypeDescription</key><string>Encrypted OpenBoard Export</string>
+<key>UTTypeDescription</key><string>Encrypted treepiO Export</string>
 <key>UTTypeConformsTo</key><array><string>public.data</string></array>
 <key>UTTypeTagSpecification</key><dict>
 <key>public.filename-extension</key><array><string>openboard</string></array>

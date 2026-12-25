@@ -192,7 +192,7 @@ struct KeyFilePicker: View {
 
     private func create() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "OpenBoard.key"
+        panel.nameFieldStringValue = "treepiO.key"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try createVaultKeyFile(path: url.path)

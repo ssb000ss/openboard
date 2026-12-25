@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-// Built by build.sh together with Sources/OpenBoard/AppIconArt.swift.
+// Built by build.sh together with Sources/OpenBoard/AppIconArt.swift and AppIconRobot.swift.
 // Usage: make_icon <style> <output.iconset> [light|dark]   the app icon set for one style and look
 //        make_icon --gallery <output.png>      every style, light and dark, side by side
 //        make_icon --tiles <folder>            every style as <style>-light.png and <style>-dark.png tiles

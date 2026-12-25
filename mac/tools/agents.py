@@ -2,7 +2,7 @@
 """Checks what agents get from a protected store: the command and MCP servers that keep running while the
 installed app locks, unlocks, crashes (as when the Mac loses power), and starts again. Works on a sample
 store in /tmp, behind other windows, prints AGENTS lines, and exits with 1 on a failure.
-APP_NAME="OpenBoard Dev" tools/agents.py uses the app from build.sh --dev."""
+APP_NAME="treepiO Dev" tools/agents.py uses the app from build.sh --dev."""
 
 import json
 import os
@@ -15,7 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
-APP = Path.home() / "Applications" / f"{os.environ.get('APP_NAME', 'OpenBoard')}.app"
+APP = Path.home() / "Applications" / f"{os.environ.get('APP_NAME', 'treepiO')}.app"
 COMMAND = APP / "Contents/Helpers/openboard"
 LOCKED = "OpenBoard is locked. Unlock it in the app, then try again."
 SECRET = "Words only the agents check writes"

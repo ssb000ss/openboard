@@ -20,14 +20,15 @@ enum AppIconLook: String, CaseIterable, Identifiable {
 }
 
 enum AppIconStyle: String, CaseIterable, Identifiable {
-    case columns, roadmap, checkmark, stack, cycle, forward, modules, progress, checklist, focus
+    case robot, columns, roadmap, checkmark, stack, cycle, forward, modules, progress, checklist, focus
 
-    static let standard = AppIconStyle.columns
+    static let standard = AppIconStyle.robot
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .robot: String(localized: "Robot")
         case .columns: String(localized: "Columns")
         case .roadmap: String(localized: "Roadmap")
         case .checkmark: String(localized: "Check")
@@ -42,7 +43,7 @@ enum AppIconStyle: String, CaseIterable, Identifiable {
     }
 }
 
-/// A full-bleed icon tile in black and white: a white tile with a black mark in light mode,
+/// A full-bleed icon tile in black and white, but for the robot, the app's own icon, `AppIconRobot`: a white tile with a black mark in light mode,
 /// inverted in dark mode.
 struct AppIconTile: View {
     let style: AppIconStyle
@@ -56,10 +57,14 @@ struct AppIconTile: View {
             let side = min(proxy.size.width, proxy.size.height)
             let shape = RoundedRectangle(cornerRadius: side * 0.225, style: .continuous)
             ZStack {
-                shape.fill(tileFill)
+                if style == .robot {
+                    AppIconRobot(isDark: isDark).clipShape(shape)
+                } else {
+                    shape.fill(tileFill)
+                    AppIconGlyph(style: style, color: isDark ? .white : Color(white: 0.06))
+                        .frame(width: side * 0.58, height: side * 0.58)
+                }
                 if hasEdge { shape.strokeBorder(edge, lineWidth: max(side * 0.008, 0.5)) }
-                AppIconGlyph(style: style, color: isDark ? .white : Color(white: 0.06))
-                    .frame(width: side * 0.58, height: side * 0.58)
             }
             .frame(width: side, height: side)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -103,6 +108,8 @@ struct AppIconGlyph: View {
         }
 
         switch style {
+        case .robot:
+            break // Fills the tile: `AppIconRobot`.
         case .columns:
             context.fill(box(12, 12, 21, 76, 8), with: full)
             context.fill(box(39.5, 12, 21, 52, 8), with: full)

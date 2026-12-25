@@ -33,7 +33,7 @@ struct AppCommands: Commands {
 
     var body: some Commands {
         CommandGroup(after: .appSettings) {
-            Button("Lock OpenBoard") { gate.lock() }
+            Button("Lock treepiO") { gate.lock() }
                 .keyboardShortcut("l", modifiers: [.command, .control])
                 .disabled(!gate.canLock)
         }

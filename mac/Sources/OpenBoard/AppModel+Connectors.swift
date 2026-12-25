@@ -44,8 +44,8 @@ extension AppModel {
         switch result {
         case .success(let untidy) where !untidy.isEmpty:
             errorMessage = wasReset
-                ? String(localized: "\(connector.name) was reset, but it couldn't tidy up outside OpenBoard: \(untidy)")
-                : String(localized: "\(connector.name) was removed, but it couldn't tidy up outside OpenBoard: \(untidy)")
+                ? String(localized: "\(connector.name) was reset, but it couldn't tidy up outside treepiO: \(untidy)")
+                : String(localized: "\(connector.name) was removed, but it couldn't tidy up outside treepiO: \(untidy)")
         case .success:
             break
         case .failure(let error):

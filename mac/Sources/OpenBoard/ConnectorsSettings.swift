@@ -18,7 +18,7 @@ struct ConnectorsSettings: View {
                         ContentUnavailableView {
                             Label("No Connectors", systemImage: "puzzlepiece.extension")
                         } description: {
-                            Text("Connectors keep OpenBoard in step with your other devices and the services you use. Add one from its folder.")
+                            Text("Connectors keep treepiO in step with your other devices and the services you use. Add one from its folder.")
                         } actions: {
                             Button("Add Connector…") { choose(model) }
                         }
@@ -188,7 +188,7 @@ private struct ConnectorRow: View {
 
     /// For a connector that tidies up outside OpenBoard first, like S3 Sync leaving the bucket's list.
     private var tidyNote: String {
-        connector.onRemove && connector.missing.isEmpty ? " " + String(localized: "It tidies up outside OpenBoard first, which can take a few seconds.") : ""
+        connector.onRemove && connector.missing.isEmpty ? " " + String(localized: "It tidies up outside treepiO first, which can take a few seconds.") : ""
     }
 
     private var header: some View {

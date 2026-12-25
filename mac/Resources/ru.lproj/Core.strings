@@ -89,7 +89,7 @@
 /* What connectors may do */
 "Read projects, work items, and their history" = "Читать проекты, задачи и их историю";
 "Create and change work items" = "Создавать и изменять задачи";
-"Tie work items to items outside OpenBoard" = "Связывать задачи с элементами вне OpenBoard";
+"Tie work items to items outside OpenBoard" = "Связывать задачи с элементами вне treepiO";
 "Create and edit projects, lanes, labels, and modules" = "Создавать и изменять проекты, колонки, метки и модули";
 "Delete work items for good" = "Удалять задачи навсегда";
 "Apply changes from other devices" = "Применять изменения с других устройств";
@@ -157,10 +157,10 @@
 "File attachments are not supported for in-memory stores." = "Хранилище в памяти не поддерживает вложения.";
 
 /* Export and import */
-"This is not an OpenBoard export file." = "Это не файл экспорта OpenBoard.";
-"This is not an OpenBoard export file (%@)." = "Это не файл экспорта OpenBoard (%1$@).";
+"This is not an OpenBoard export file." = "Это не файл экспорта treepiO.";
+"This is not an OpenBoard export file (%@)." = "Это не файл экспорта treepiO (%1$@).";
 "Unknown file format '%@'." = "Неизвестный формат файла «%1$@».";
-"This file was exported by a newer OpenBoard (format version %@)." = "Файл создан более новой версией OpenBoard (версия формата %1$@).";
+"This file was exported by a newer OpenBoard (format version %@)." = "Файл создан более новой версией treepiO (версия формата %1$@).";
 "Project '%@' has an invalid theme." = "У проекта «%1$@» неправильная тема.";
 "Lane '%@' belongs to a project that is not in the file." = "Колонка «%1$@» относится к проекту, которого нет в файле.";
 "Label '%@' belongs to a project that is not in the file." = "Метка «%1$@» относится к проекту, которого нет в файле.";
@@ -177,9 +177,9 @@
 "This recovery key belongs to other data." = "Этот ключ восстановления от других данных.";
 "The key file is missing. Use the recovery key." = "Файл ключа не найден. Используйте ключ восстановления.";
 "The key file is damaged. Use the recovery key." = "Файл ключа повреждён. Используйте ключ восстановления.";
-"The key file was written by a newer OpenBoard." = "Файл ключа создан более новой версией OpenBoard.";
+"The key file was written by a newer OpenBoard." = "Файл ключа создан более новой версией treepiO.";
 "Couldn't write the key file: %@" = "Не удалось записать файл ключа: %1$@";
-"Another OpenBoard is changing the password. Try again in a moment." = "Пароль сейчас меняет другой экземпляр OpenBoard. Попробуйте чуть позже.";
+"Another OpenBoard is changing the password. Try again in a moment." = "Пароль сейчас меняет другой экземпляр treepiO. Попробуйте чуть позже.";
 "The file's password asks for too much memory." = "Для пароля этого файла нужно слишком много памяти.";
 "Couldn't derive a key: %@" = "Не удалось получить ключ: %1$@";
 "Couldn't make a key: %@" = "Не удалось создать ключ: %1$@";
@@ -188,17 +188,17 @@
 "The data file is still encrypted." = "Файл данных ещё зашифрован.";
 "This key doesn't open the data file." = "Этот ключ не открывает файл данных.";
 "The data file was replaced while it was being opened. Try again." = "Файл данных заменили, пока он открывался. Попробуйте ещё раз.";
-"No OpenBoard data at %@." = "Нет данных OpenBoard: %1$@.";
-"Something else is using the data file. Close agents and other OpenBoard windows, then try again." = "Файл данных занят. Закройте агентов и другие окна OpenBoard и попробуйте ещё раз.";
+"No OpenBoard data at %@." = "Нет данных treepiO: %1$@.";
+"Something else is using the data file. Close agents and other OpenBoard windows, then try again." = "Файл данных занят. Закройте агентов и другие окна treepiO и попробуйте ещё раз.";
 "The copy isn't the same as the data file (%@). Nothing was changed." = "Копия не совпадает с файлом данных (%1$@). Ничего не изменилось.";
-"Another OpenBoard already has this data unlocked." = "Эти данные уже разблокированы в другом экземпляре OpenBoard.";
+"Another OpenBoard already has this data unlocked." = "Эти данные уже разблокированы в другом экземпляре treepiO.";
 "Damaged encrypted files stay as they are: %@, like %@." = "Повреждённые зашифрованные файлы остались как были: %1$@, например %2$@.";
 "Some files are still encrypted: %@" = "Некоторые файлы ещё зашифрованы: %1$@";
 "Some files aren't encrypted yet: %@" = "Некоторые файлы ещё не зашифрованы: %1$@";
-"The file was encrypted by a newer OpenBoard." = "Файл зашифрован более новой версией OpenBoard.";
+"The file was encrypted by a newer OpenBoard." = "Файл зашифрован более новой версией treepiO.";
 "The system's password store didn't answer: %@" = "Связка ключей не ответила: %1$@";
-"The data file was written by a newer OpenBoard (schema %@)." = "Файл данных создан более новой версией OpenBoard (схема %1$@).";
-"OpenBoard is locked. Unlock it in the app, then try again." = "OpenBoard заблокирован. Разблокируйте его в приложении и попробуйте ещё раз.";
+"The data file was written by a newer OpenBoard (schema %@)." = "Файл данных создан более новой версией treepiO (схема %1$@).";
+"OpenBoard is locked. Unlock it in the app, then try again." = "treepiO заблокирован. Разблокируйте его в приложении и попробуйте ещё раз.";
 
 /* Connectors */
 "Needs %@." = "Нужно заполнить: %1$@.";

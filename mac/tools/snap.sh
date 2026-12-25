@@ -1,12 +1,12 @@
 #!/bin/zsh
 # Opens the installed app on a fresh sample store in /tmp, saves a light and a
 # dark PNG of every page to /tmp/OpenBoard-shots, then quits.
-# APP_NAME="OpenBoard Dev" uses the app from build.sh --dev. The checks compare English titles, so the run
+# APP_NAME="treepiO Dev" uses the app from build.sh --dev. The checks compare English titles, so the run
 # is in English whatever the Mac speaks; APP_LANGUAGE=ru takes the pictures in Russian.
 # APP_SNAPSHOT_PICTURES=1 only takes the pages, two sheets, and Settings, behind other windows.
 set -euo pipefail
 name=OpenBoard
-app="$HOME/Applications/${APP_NAME:-$name}.app"
+app="$HOME/Applications/${APP_NAME:-treepiO}.app"
 bundle_id=$(defaults read "$app/Contents/Info" CFBundleIdentifier)
 store_dir=/tmp/$name-snap
 shots=/tmp/$name-shots

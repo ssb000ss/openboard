@@ -20,7 +20,7 @@ struct LockScreen: View {
                 .font(.system(size: 34))
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            Text(gate.isBusy ? "Opening…" : isRecovering ? "Set a New Password" : "OpenBoard Is Locked")
+            Text(gate.isBusy ? "Opening…" : isRecovering ? "Set a New Password" : "treepiO Is Locked")
                 .font(.title2.weight(.semibold))
             Group {
                 if isRecovering { recoveryFields } else { passwordFields }

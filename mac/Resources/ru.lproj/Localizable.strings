@@ -24,7 +24,7 @@
 /* AppCommands */
 "Project" = "Проект";
 "Task" = "Задача";
-"Lock OpenBoard" = "Заблокировать OpenBoard";
+"Lock treepiO" = "Заблокировать treepiO";
 "New Work Item…" = "Новая задача…";
 "New Project…" = "Новый проект…";
 "Change Icon…" = "Изменить значок…";
@@ -80,10 +80,10 @@
 "After 1 hour" = "Через 1 час";
 "Never" = "Никогда";
 "Something left from the last run couldn’t be removed: %@" = "Не удалось убрать то, что осталось с прошлого запуска: %@";
-"Touch ID can’t unlock OpenBoard: %@" = "Touch ID не может разблокировать OpenBoard: %@";
+"Touch ID can’t unlock treepiO: %@" = "Touch ID не может разблокировать treepiO: %@";
 "unlock your data" = "разблокировать ваши данные";
 "Touch ID needs your password once more. That happens after an update." = "Для Touch ID нужно ещё раз ввести пароль. Так бывает после обновления.";
-"OpenBoard closed before you saved your recovery key. To get a new one, turn protection off and on again in Settings › Security." = "OpenBoard закрылся до того, как вы сохранили ключ восстановления. Чтобы получить новый, выключите и снова включите защиту в «Настройки» › «Безопасность».";
+"treepiO closed before you saved your recovery key. To get a new one, turn protection off and on again in Settings › Security." = "treepiO закрылся до того, как вы сохранили ключ восстановления. Чтобы получить новый, выключите и снова включите защиту в «Настройки» › «Безопасность».";
 "The data is locked, but its key couldn’t be removed from the Keychain: %@" = "Данные заблокированы, но их ключ не удалось удалить из Связки ключей: %@";
 
 /* AppIconArt */
@@ -111,8 +111,8 @@
 "Always running" = "Работает постоянно";
 "When the board changes" = "При изменениях на доске";
 "When you run it" = "При запуске вручную";
-"%@ was reset, but it couldn't tidy up outside OpenBoard: %@" = "Коннектор «%1$@» сброшен, но не смог прибрать за собой вне OpenBoard: %2$@";
-"%@ was removed, but it couldn't tidy up outside OpenBoard: %@" = "Коннектор «%1$@» удалён, но не смог прибрать за собой вне OpenBoard: %2$@";
+"%@ was reset, but it couldn't tidy up outside treepiO: %@" = "Коннектор «%1$@» сброшен, но не смог прибрать за собой вне treepiO: %2$@";
+"%@ was removed, but it couldn't tidy up outside treepiO: %@" = "Коннектор «%1$@» удалён, но не смог прибрать за собой вне treepiO: %2$@";
 
 /* AppModel+Tasks */
 "Attach" = "Прикрепить";
@@ -168,8 +168,8 @@
 "Empty" = "Пусто";
 
 /* CommitDetailSheet */
-"This repository has no GitHub origin. Choose OpenBoard in Settings to view the local commit." = "У этого репозитория нет origin на GitHub. Чтобы посмотреть локальный коммит, выберите OpenBoard в настройках.";
-"Install a GitNav version with commit-link support, or choose OpenBoard in Settings." = "Установите версию GitNav, которая открывает ссылки на коммиты, или выберите OpenBoard в настройках.";
+"This repository has no GitHub origin. Choose treepiO in Settings to view the local commit." = "У этого репозитория нет origin на GitHub. Чтобы посмотреть локальный коммит, выберите treepiO в настройках.";
+"Install a GitNav version with commit-link support, or choose treepiO in Settings." = "Установите версию GitNav, которая открывает ссылки на коммиты, или выберите treepiO в настройках.";
 "Commit %@" = "Коммит %@";
 "Copy full commit ID" = "Скопировать полный ID коммита";
 
@@ -226,7 +226,7 @@
 /* ConnectorsSettings */
 "Your data could not be opened." = "Не удалось открыть ваши данные.";
 "No Connectors" = "Нет коннекторов";
-"Connectors keep OpenBoard in step with your other devices and the services you use. Add one from its folder." = "Коннекторы синхронизируют OpenBoard с другими вашими устройствами и сервисами. Добавьте коннектор из его папки.";
+"Connectors keep treepiO in step with your other devices and the services you use. Add one from its folder." = "Коннекторы синхронизируют treepiO с другими вашими устройствами и сервисами. Добавьте коннектор из его папки.";
 "Add Connector…" = "Добавить коннектор…";
 "Choose a connector's folder: the one with connector.json in it." = "Выберите папку коннектора — ту, в которой лежит connector.json.";
 "Choose" = "Выбрать";
@@ -239,7 +239,7 @@
 "Projects" = "Проекты";
 "None yet: turn it on in Project Settings" = "Пока нет: включите его в настройках проекта";
 "Its settings and saved secrets on this Mac are deleted. Work items it made stay." = "Его настройки и сохранённые секреты на этом Mac будут удалены. Созданные им задачи останутся.";
-"It tidies up outside OpenBoard first, which can take a few seconds." = "Сначала он приберёт за собой вне OpenBoard, это может занять несколько секунд.";
+"It tidies up outside treepiO first, which can take a few seconds." = "Сначала он приберёт за собой вне treepiO, это может занять несколько секунд.";
 "Reset" = "Сбросить";
 "Its settings, saved secrets, and what it keeps on this Mac (such as how far it has synced) are deleted, and it's turned off, as when it was just added. Work items stay." = "Его настройки, сохранённые секреты и всё, что он хранит на этом Mac (например, место, на котором остановилась синхронизация), будут удалены, а сам он выключится, как сразу после добавления. Задачи останутся.";
 "On" = "Включено";
@@ -278,14 +278,14 @@
 "Import Complete" = "Импорт завершён";
 "Imported %@ and %@." = "Импортировано: %1$@ и %2$@.";
 "1 attached file couldn’t be found." = "Не найден 1 прикреплённый файл.";
-"OpenBoard Export %@" = "Экспорт OpenBoard %@";
+"treepiO Export %@" = "Экспорт treepiO %@";
 "An encrypted file opens with your password or recovery key. Anyone can read a JSON file." = "Зашифрованный файл открывается вашим паролем или ключом восстановления. Файл JSON может прочитать кто угодно.";
 "Import “%@”?" = "Импортировать «%@»?";
 "Merge adds the file’s projects and tasks and updates the ones you already have. Replace All deletes your current data first." = "«Объединить» добавит проекты и задачи из файла и обновит те, что у вас уже есть. «Заменить всё» сначала удалит ваши текущие данные.";
 "Merge" = "Объединить";
 "Replace All" = "Заменить всё";
 "“%@” is encrypted" = "Файл «%@» зашифрован";
-"Enter the password OpenBoard had when the file was made, or its recovery key." = "Введите пароль, который был у OpenBoard, когда создавался файл, или его ключ восстановления.";
+"Enter the password treepiO had when the file was made, or its recovery key." = "Введите пароль, который был у treepiO, когда создавался файл, или его ключ восстановления.";
 "Password or recovery key" = "Пароль или ключ восстановления";
 "Open" = "Открыть";
 
@@ -426,7 +426,7 @@
 /* LockScreen */
 "Opening…" = "Открытие…";
 "Set a New Password" = "Задайте новый пароль";
-"OpenBoard Is Locked" = "OpenBoard заблокирован";
+"treepiO Is Locked" = "treepiO заблокирован";
 "Password" = "Пароль";
 "Forgot Password…" = "Забыли пароль?";
 "Touch ID" = "Touch ID";
@@ -477,7 +477,7 @@
 "Create (⌘↩)" = "Создать (⌘↩)";
 
 /* OpenBoardApp */
-"OpenBoard" = "OpenBoard";
+"treepiO" = "treepiO";
 "Can’t Open Your Data" = "Не удаётся открыть ваши данные";
 "Quit without saving the recovery key?" = "Завершить, не сохранив ключ восстановления?";
 "It can’t be shown again. If you forget the password, your data can’t be opened." = "Показать его ещё раз нельзя. Если вы забудете пароль, открыть данные не получится.";
@@ -614,7 +614,7 @@
 "1 improvement" = "1 улучшение";
 "1 bug" = "1 ошибка";
 "That item no longer exists." = "Этого элемента больше нет.";
-"OpenBoard is locked." = "OpenBoard заблокирован.";
+"treepiO is locked." = "treepiO заблокирован.";
 "The file is encrypted. It needs the password or the recovery key it was made with." = "Файл зашифрован. Нужен пароль или ключ восстановления, с которым он был создан.";
 "1 item" = "1 задача";
 "1 project" = "1 проект";
@@ -684,7 +684,7 @@
 /* SecuritySettings */
 "Turn On…" = "Включить…";
 "Encrypts your projects, tasks, attached files, and backups on this Mac and asks for a password to open them." = "Шифрует проекты, задачи, прикреплённые файлы и резервные копии на этом Mac и спрашивает пароль, чтобы их открыть.";
-"Your data, attached files, and backups are encrypted. A file you open from OpenBoard is copied unencrypted until the app locks. What Time Machine or another program saved earlier stays as it was." = "Ваши данные, прикреплённые файлы и резервные копии зашифрованы. Файл, открытый из OpenBoard, хранится незашифрованной копией, пока приложение не заблокируется. То, что раньше сохранили Time Machine или другие программы, остаётся как было.";
+"Your data, attached files, and backups are encrypted. A file you open from treepiO is copied unencrypted until the app locks. What Time Machine or another program saved earlier stays as it was." = "Ваши данные, прикреплённые файлы и резервные копии зашифрованы. Файл, открытый из treepiO, хранится незашифрованной копией, пока приложение не заблокируется. То, что раньше сохранили Time Machine или другие программы, остаётся как было.";
 "Delete the unencrypted copies?" = "Удалить незашифрованные копии?";
 "Change Password…" = "Изменить пароль…";
 "Turn Off…" = "Выключить…";
@@ -693,14 +693,14 @@
 "Your encrypted data stays. This can’t be undone." = "Зашифрованные данные останутся. Это действие нельзя отменить.";
 "Lock now" = "Заблокировать сейчас";
 "Lock" = "Заблокировать";
-"Agents and the openboard command work only while OpenBoard is unlocked." = "Агенты и команда openboard работают, только пока OpenBoard разблокирован.";
+"Agents and the openboard command work only while treepiO is unlocked." = "Агенты и команда openboard работают, только пока treepiO разблокирован.";
 "They can’t get in now: %@" = "Сейчас у них нет доступа: %@";
 "Unlock with Touch ID" = "Разблокировать с Touch ID";
 "Protect Your Data" = "Защита данных";
 "Turn Off Protection" = "Выключить защиту";
 "Change Password" = "Изменить пароль";
 "Next you’ll get a recovery key. Without the password and the recovery key nobody can open your data, not even you." = "Дальше вы получите ключ восстановления. Без пароля и ключа восстановления открыть данные не сможет никто, даже вы.";
-"Your data, attached files, and backups will be stored unencrypted, and OpenBoard will open without a password." = "Данные, прикреплённые файлы и резервные копии будут храниться незашифрованными, а OpenBoard будет открываться без пароля.";
+"Your data, attached files, and backups will be stored unencrypted, and treepiO will open without a password." = "Данные, прикреплённые файлы и резервные копии будут храниться незашифрованными, а treepiO будет открываться без пароля.";
 "The recovery key stays the same." = "Ключ восстановления останется прежним.";
 "Current password" = "Текущий пароль";
 "New password (at least 8 characters)" = "Новый пароль (не менее 8 символов)";
@@ -824,7 +824,7 @@
 "Search Settings" = "Поиск по настройкам";
 "Close Settings" = "Закрыть настройки";
 "Quit and Reopen" = "Перезапустить";
-"OpenBoard changes its language when it opens again." = "OpenBoard сменит язык после перезапуска.";
+"treepiO changes its language when it opens again." = "treepiO сменит язык после перезапуска.";
 "Each project has its own color, gradient, intensity, and grain in Project Settings. Pin tasks and modules to a project's page from their menus, and click a section title to fold it. Click a project's dot at the bottom of the sidebar, press ⌥⌘← or ⌥⌘→, or ⌃1 to ⌃9 to switch." = "Цвет, градиент, насыщенность и зерно у каждого проекта свои, они задаются в настройках проекта. Закрепляйте задачи и модули на странице проекта через их меню; чтобы свернуть раздел, нажмите его заголовок. Переключайтесь точками внизу боковой панели, клавишами ⌥⌘← и ⌥⌘→ или от ⌃1 до ⌃9.";
 "Use the system accent color" = "Использовать системный цвет акцента";
 "%lld pt" = "%lld пт";
@@ -1069,3 +1069,4 @@
 "password key" = "доступы пароль ключ секрет password key";
 "The recovery key wasn’t saved. Change the password to get a new one." = "Ключ восстановления не был сохранён. Смените пароль, чтобы получить новый.";
 "I Have the Key" = "Ключ у меня есть";
+"Robot" = "Робот";

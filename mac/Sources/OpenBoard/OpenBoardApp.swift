@@ -7,7 +7,7 @@ struct OpenBoardApp: App {
     private let gate = AppGate.shared
 
     var body: some Scene {
-        Window("OpenBoard", id: "main") {
+        Window("treepiO", id: "main") {
             Group {
                 switch gate.state {
                 case .ready(let model):

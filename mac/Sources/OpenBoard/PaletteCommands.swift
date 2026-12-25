@@ -42,7 +42,7 @@ struct PaletteCommand: Identifiable {
                            keywords: String(localized: "sync integration settings")) { $0.showConnectors() },
         ]
         if AppGate.shared.canLock {
-            commands.append(PaletteCommand(id: "lock", title: String(localized: "Lock OpenBoard"), symbol: "lock", shortcut: "⌃⌘L",
+            commands.append(PaletteCommand(id: "lock", title: String(localized: "Lock treepiO"), symbol: "lock", shortcut: "⌃⌘L",
                                            keywords: String(localized: "password security")) { _ in AppGate.shared.lock() })
         }
         if model.runsConnectors, !model.connectors.isEmpty {

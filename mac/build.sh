@@ -1,12 +1,12 @@
 #!/bin/zsh
 # Builds the Rust core, regenerates the Swift bindings, builds the SwiftUI app,
-# and installs ~/Applications/OpenBoard.app. Build output stays outside the repo, except the DMG,
+# and installs ~/Applications/treepiO.app. Build output stays outside the repo, except the DMG,
 # which goes to dist/ at the repo root. Runs from anywhere; ./build.sh at the root calls it.
 #
 # Usage: mac/build.sh            release build, install
 #        mac/build.sh --debug    debug Swift build, install
-#        mac/build.sh --dev      build OpenBoard Dev instead: installed beside OpenBoard with its own
-#                                data, settings, and build output; OpenBoard and the openboard
+#        mac/build.sh --dev      build treepiO Dev instead: installed beside treepiO with its own
+#                                data, settings, and build output; treepiO and the openboard
 #                                command on PATH stay as they are
 #        mac/build.sh --open     install, then restart the app
 #        mac/build.sh --dmg      install, then write dist/OpenBoard-<version>.dmg
@@ -22,19 +22,22 @@ name=OpenBoard
 version=${VERSION:-0.1.0}
 config=release
 [[ " $* " == *" --debug "* ]] && config=debug
-# The app's name and bundle id; the executable inside is called $name either way.
-app_name=$name
+# The name people see, and the bundle id. The executable inside, the data folder, the build folder, and
+# the DMG keep the name $name, so data, settings, agents, and links to releases go on working.
+app_name=treepiO
+old_app=$name
 bundle_id=com.igorsyrbu.openboard
 variant=()
 default_look=light
 if [[ " $* " == *" --dev "* ]]; then
   [[ " $* " == *" --dmg "* ]] && { echo "--dev is for this Mac only; it can't be combined with --dmg"; exit 1; }
-  app_name="$name Dev"
+  app_name="$app_name Dev"
+  old_app="$name Dev"
   bundle_id=$bundle_id.dev
   variant=(-Xswiftc -DOPENBOARD_DEV)
   default_look=dark
 fi
-scratch="$HOME/Library/Developer/$app_name/build"
+scratch="$HOME/Library/Developer/$old_app/build"
 rust_lib="$root/core/target/release/libopenboard_core"
 dist="$root/dist"
 
@@ -119,11 +122,11 @@ stale=$(find Sources -name '*.swift' -newer "$bin" | head -1)
 python3 tools/strings.py "$strings" || { echo "build failed: fix the translations in Resources/ru.lproj"; exit 1; }
 
 # The icon style and look chosen in Settings › Icon, unless APP_ICON and APP_ICON_LOOK name them.
-icon_style=${APP_ICON:-$(defaults read $bundle_id appIcon 2>/dev/null || echo columns)}
+icon_style=${APP_ICON:-$(defaults read $bundle_id appIcon 2>/dev/null || echo robot)}
 icon_look=${APP_ICON_LOOK:-$(defaults read $bundle_id appIconLook 2>/dev/null || echo $default_look)}
 icon_tool="$scratch/make_icon"
-if [[ ! -x "$icon_tool" || tools/make_icon.swift -nt "$icon_tool" || Sources/$name/AppIconArt.swift -nt "$icon_tool" ]]; then
-  swiftc -parse-as-library -O tools/make_icon.swift Sources/$name/AppIconArt.swift -o "$icon_tool"
+if [[ ! -x "$icon_tool" || tools/make_icon.swift -nt "$icon_tool" || Sources/$name/AppIconArt.swift -nt "$icon_tool" || Sources/$name/AppIconRobot.swift -nt "$icon_tool" ]]; then
+  swiftc -parse-as-library -O tools/make_icon.swift Sources/$name/AppIconArt.swift Sources/$name/AppIconRobot.swift -o "$icon_tool"
 fi
 icon="$scratch/AppIcon-$icon_style-$icon_look.icns"
 if [[ ! -f "$icon" || "$icon_tool" -nt "$icon" ]]; then
@@ -162,8 +165,12 @@ fi
 # The hardened runtime keeps other programs from loading code into the app or reading its memory, which
 # is where the key of a protected store is while it is unlocked.
 codesign --force --options runtime --sign "${identity:--}" "$app" 2>&1 | grep -v "replacing existing signature" || true
+# The same app under its name from before: two of them would open one store.
+if [[ $(defaults read "$HOME/Applications/$old_app.app/Contents/Info" CFBundleIdentifier 2>/dev/null) == "$bundle_id" ]]; then
+  rm -rf "$HOME/Applications/$old_app.app"
+fi
 echo "installed $app ($(du -sh "$app" | cut -f1))"
-if [[ $app_name != "$name" ]]; then
+if [[ $old_app != "$name" ]]; then
   echo "its command: \"$app/Contents/Helpers/openboard\""
 else
   # A link on PATH so any shell or agent can run `openboard`.
@@ -176,12 +183,12 @@ fi
 if [[ " $* " == *" --dmg "* ]]; then
   mkdir -p "$dist"
   dmg="$dist/$name-$version.dmg"
-  "$here/tools/make_dmg.sh" "$app" "$dmg" "$name" "$scratch"
+  "$here/tools/make_dmg.sh" "$app" "$dmg" "$app_name" "$scratch"
   echo "wrote ${dmg#$root/} ($(du -h "$dmg" | cut -f1))"
 fi
 
 if [[ " $* " == *" --open "* ]]; then
-  osascript -e "quit app \"$app_name\"" 2>/dev/null || true
+  osascript -e "quit app id \"$bundle_id\"" 2>/dev/null || true
   sleep 0.5
   open "$app"
 fi

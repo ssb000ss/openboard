@@ -100,7 +100,7 @@ mac/build.sh --open
 ```
 
 This builds the Rust core, generates the Swift bindings, builds the app, installs it to
-`~/Applications/OpenBoard.app`, and links the agent command to `~/.local/bin/openboard`.
+`~/Applications/treepiO.app`, and links the agent command to `~/.local/bin/openboard`.
 `mac/build.sh --dmg` also writes `dist/OpenBoard-<version>.dmg`; `mac/build.sh --clean` removes all
 build output.
 

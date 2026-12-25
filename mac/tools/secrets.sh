@@ -1,9 +1,9 @@
 #!/bin/zsh
 # Opens the installed app on a fresh sample store in /tmp, sets up a project's secrets, and fills, locks, and
 # opens them. Prints SECRETS lines and saves pictures to /tmp/OpenBoard-secrets-shots. It stays behind other
-# windows. APP_NAME="OpenBoard Dev" uses the app from build.sh --dev, APP_LANGUAGE=ru runs in Russian.
+# windows. APP_NAME="treepiO Dev" uses the app from build.sh --dev, APP_LANGUAGE=ru runs in Russian.
 set -euo pipefail
-app="$HOME/Applications/${APP_NAME:-OpenBoard}.app"
+app="$HOME/Applications/${APP_NAME:-treepiO}.app"
 work=$(mktemp -d /tmp/OpenBoard-secrets.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 open -g -n -W --stdout "$work/log" --stderr "$work/log" \

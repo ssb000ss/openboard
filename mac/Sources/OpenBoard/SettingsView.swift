@@ -175,7 +175,7 @@ private struct GeneralSettings: View {
                             do { try AppLanguage.reopen() } catch { reopenProblem = error.localizedDescription }
                         }
                     } label: {
-                        Text("OpenBoard changes its language when it opens again.")
+                        Text("treepiO changes its language when it opens again.")
                         if let reopenProblem { Text(reopenProblem) }
                     }
                 }
@@ -387,7 +387,7 @@ private struct AppIconPicker: View {
     @AppStorage(SettingKey.appIcon) private var appIcon: AppIconStyle = .standard
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 12) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 12) {
             ForEach(AppIconStyle.allCases) { style in
                 Button {
                     appIcon = style
@@ -554,7 +554,7 @@ private struct DataSettings: View {
                     .settingAnchor(.transfer)
                 }
             } else {
-                Text(AppGate.shared.isProtected ? "OpenBoard is locked." : "Your data could not be opened.")
+                Text(AppGate.shared.isProtected ? "treepiO is locked." : "Your data could not be opened.")
                     .foregroundStyle(.secondary)
             }
         }

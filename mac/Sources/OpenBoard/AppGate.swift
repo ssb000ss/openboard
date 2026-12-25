@@ -142,7 +142,7 @@ final class AppGate {
         if let problem = core.takeFilesError() { model.errorMessage = CoreText.localized(problem) }
         if isProtected, newProtection == nil, !warnedAboutRecoveryKey, defaults.bool(forKey: SettingKey.recoveryKeyUnsaved) {
             warnedAboutRecoveryKey = true
-            model.errorMessage = String(localized: "OpenBoard closed before you saved your recovery key. To get a new one, turn protection off and on again in Settings › Security.")
+            model.errorMessage = String(localized: "treepiO closed before you saved your recovery key. To get a new one, turn protection off and on again in Settings › Security.")
         }
         if !Launch.isTest { Backups.runIfDue(model: model) }
     }
@@ -351,7 +351,7 @@ final class AppGate {
         do {
             try core.remember()
         } catch {
-            model?.errorMessage = String(localized: "Touch ID can’t unlock OpenBoard: \(error.userMessage)")
+            model?.errorMessage = String(localized: "Touch ID can’t unlock treepiO: \(error.userMessage)")
         }
     }
 

@@ -430,7 +430,7 @@ enum CommitDestination: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .openboard: "OpenBoard"
+        case .openboard: "treepiO"
         case .github: "GitHub"
         case .gitnav: "GitNav"
         }

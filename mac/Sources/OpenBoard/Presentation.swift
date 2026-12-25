@@ -38,7 +38,7 @@ extension Error {
         return switch error {
         case .Storage(let message), .InvalidInput(let message), .Import(let message): CoreText.localized(message)
         case .NotFound: String(localized: "That item no longer exists.")
-        case .Locked: String(localized: "OpenBoard is locked.")
+        case .Locked: String(localized: "treepiO is locked.")
         case .NeedsPassword: String(localized: "The file is encrypted. It needs the password or the recovery key it was made with.")
         }
     }

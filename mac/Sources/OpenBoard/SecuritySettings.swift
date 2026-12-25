@@ -39,7 +39,7 @@ struct SecuritySettings: View {
     }
 
     private static let covered = String(localized: """
-        Your data, attached files, and backups are encrypted. A file you open from OpenBoard is copied unencrypted \
+        Your data, attached files, and backups are encrypted. A file you open from treepiO is copied unencrypted \
         until the app locks. What Time Machine or another program saved earlier stays as it was.
         """)
 
@@ -108,7 +108,7 @@ struct SecuritySettings: View {
             }
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Agents and the openboard command work only while OpenBoard is unlocked.")
+                Text("Agents and the openboard command work only while treepiO is unlocked.")
                 if let error = gate.agentsError {
                     Text("They can’t get in now: \(CoreText.localized(error))").foregroundStyle(.red)
                 }
@@ -195,7 +195,7 @@ private struct PasswordForm: View {
     private var explanation: String {
         switch purpose {
         case .turnOn: String(localized: "Next you’ll get a recovery key. Without the password and the recovery key nobody can open your data, not even you.")
-        case .turnOff: String(localized: "Your data, attached files, and backups will be stored unencrypted, and OpenBoard will open without a password.")
+        case .turnOff: String(localized: "Your data, attached files, and backups will be stored unencrypted, and treepiO will open without a password.")
         case .change: String(localized: "The recovery key stays the same.")
         }
     }

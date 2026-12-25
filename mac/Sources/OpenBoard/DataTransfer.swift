@@ -9,7 +9,7 @@ extension UTType {
 
 enum DataTransfer {
     static func exportFile(from model: AppModel) {
-        export(nil, named: String(localized: "OpenBoard Export \(Day.today)"), from: model)
+        export(nil, named: String(localized: "treepiO Export \(Day.today)"), from: model)
     }
 
     /// One project, in the same file format, so it can be imported into another store.
@@ -77,7 +77,7 @@ enum DataTransfer {
         let alert = NSAlert()
         alert.messageText = String(localized: "“\(fileName)” is encrypted")
         alert.informativeText = (problem.map { $0 + " " } ?? "")
-            + String(localized: "Enter the password OpenBoard had when the file was made, or its recovery key.")
+            + String(localized: "Enter the password treepiO had when the file was made, or its recovery key.")
         let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
         field.placeholderString = String(localized: "Password or recovery key")
         alert.accessoryView = field
