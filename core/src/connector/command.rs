@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
@@ -12,6 +12,7 @@ use super::runner::{Call, Setting, format_time, helper_path};
 use super::{Connectors, FieldKind, Installed, Mode, missing};
 use crate::ProjectStore;
 use crate::error::CoreError;
+use crate::lock::Access;
 
 pub const USAGE: &str = "openboard connector list | show ID | add FOLDER [--yes] | remove ID --yes | reset ID --yes
   | set ID KEY [VALUE] [--project P] [--secret] [--unset] | enable ID [--project P] | disable ID [--project P]
@@ -69,7 +70,8 @@ impl Words {
 }
 
 /// Runs `openboard connector …` and returns what to print.
-pub fn run(store: &Arc<ProjectStore>, store_path: &str, args: &[String]) -> Result<Value, CoreError> {
+pub(crate) fn run(access: &Access, store_path: &str, args: &[String]) -> Result<Value, CoreError> {
+    let store = &access.store;
     let connectors = Connectors::for_store(store_path);
     let words = Words::parse(args)?;
     let sub = words.word(0, "connector command")?.to_string();
@@ -253,7 +255,7 @@ pub fn run(store: &Arc<ProjectStore>, store_path: &str, args: &[String]) -> Resu
         }
         "serve" => {
             words.only(&[])?;
-            serve(store, store_path, connectors)
+            serve(access, store_path, connectors)
         }
         other => Err(CoreError::invalid(format!("Unknown connector command '{other}'. Usage: {USAGE}"))),
     }
@@ -261,12 +263,12 @@ pub fn run(store: &Arc<ProjectStore>, store_path: &str, args: &[String]) -> Resu
 
 /// Runs the turned-on connectors by their mode until the process is stopped, printing what happens
 /// as JSON lines: for a computer without the app, or a server.
-fn serve(store: &Arc<ProjectStore>, store_path: &str, connectors: Connectors) -> Result<Value, CoreError> {
+fn serve(access: &Access, store_path: &str, connectors: Connectors) -> Result<Value, CoreError> {
     use super::scheduler::{Event, Scheduler, Timing};
     let print = |value: Value| println!("{value}");
     let scheduler = Scheduler::start(
         connectors.clone(),
-        Arc::clone(store),
+        Arc::clone(&access.store),
         store_path.to_string(),
         helper_path(),
         Timing::default(),
@@ -281,9 +283,15 @@ fn serve(store: &Arc<ProjectStore>, store_path: &str, connectors: Connectors) ->
         },
     )?;
     eprintln!("Running connectors from {}. Stop with Ctrl-C.", connectors.root().display());
+    let mut poked = Instant::now();
     loop {
-        std::thread::sleep(Duration::from_secs(3600));
-        scheduler.poke();
+        std::thread::sleep(Duration::from_secs(1));
+        // Returning stops the runs with the scheduler.
+        access.check()?;
+        if poked.elapsed() >= Duration::from_secs(3600) {
+            scheduler.poke();
+            poked = Instant::now();
+        }
     }
 }
 

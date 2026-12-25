@@ -45,7 +45,7 @@ struct DropTarget: Equatable {
 
 /// What the work item sheet edits: a new work item before it exists, or an existing one opened from
 /// the task panel (`editingTaskID`).
-struct TaskDraft: Identifiable {
+struct TaskDraft: Identifiable, Equatable {
     let id = UUID()
     var projectID: String
     var laneID: String
@@ -88,6 +88,8 @@ final class AppModel {
     private(set) var runsConnectors = false
     @ObservationIgnored private var seenConnectorGeneration: UInt64 = 0
     @ObservationIgnored private var signalSources: [any DispatchSourceSignal] = []
+    @ObservationIgnored private var termination: (any NSObjectProtocol)?
+    @ObservationIgnored private var watching: Task<Void, Never>?
 
     private(set) var projects: [Project] = []
     /// Lanes of the selected project, backlog first.
@@ -170,6 +172,8 @@ final class AppModel {
     var taskDraft: TaskDraft? {
         didSet { if taskDraft != nil { opened(.newTask) } }
     }
+    /// The work item sheet's draft as it is now, for `AppGate` to keep while the app is locked.
+    @ObservationIgnored var draftBeingEdited: TaskDraft?
     var taskAddingLink: TaskItem? {
         didSet { if taskAddingLink != nil { opened(.addLink) } }
     }
@@ -246,7 +250,7 @@ final class AppModel {
         runsConnectors = connectorHub.start()
         // Connectors are programs of their own: stop them with the app, `always` ones included.
         let hub = connectorHub
-        NotificationCenter.default.addObserver(
+        termination = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: nil
         ) { _ in hub.stop() }
         // `kill`, logout, or Ctrl-C end the app without that notice: stop them on those signals too.
@@ -261,6 +265,19 @@ final class AppModel {
             signalSources.append(source)
         }
         watchOutsideChanges()
+    }
+
+    /// Ends everything that runs beside the window, before the store closes: connectors, and the look
+    /// for outside changes. The model isn't used after this.
+    func shutDown() async {
+        watching?.cancel()
+        if let termination { NotificationCenter.default.removeObserver(termination) }
+        for source in signalSources { source.cancel() }
+        signalSources = []
+        for number in [SIGTERM, SIGINT, SIGHUP] { signal(number, SIG_DFL) }
+        // Waits for running connectors to stop.
+        let hub = connectorHub
+        await Task.detached { hub.stop() }.value
     }
 
     /// Reads the connectors again: their settings, last runs, and what is running now.
@@ -285,10 +302,10 @@ final class AppModel {
     /// pick the change up on the next tick.
     private func watchOutsideChanges() {
         seenDataVersion = (try? store.dataVersion()) ?? 0
-        Task { [weak self] in
+        watching = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
-                guard let self else { return }
+                guard !Task.isCancelled, let self else { return }
                 if self.connectorHub.generation() != self.seenConnectorGeneration { self.reloadConnectors() }
                 // Do not wait on the store mutex while a drop is animating/persisting.
                 guard self.dragging == nil, self.renamingTaskID == nil, self.projectDraft == nil else { continue }

@@ -41,6 +41,10 @@ struct PaletteCommand: Identifiable {
             PaletteCommand(id: "connectors", title: "Show Connectors", symbol: "puzzlepiece.extension", shortcut: "⇧⌘K",
                            keywords: "sync integration settings") { $0.showConnectors() },
         ]
+        if AppGate.shared.canLock {
+            commands.append(PaletteCommand(id: "lock", title: "Lock OpenBoard", symbol: "lock", shortcut: "⌃⌘L",
+                                           keywords: "password security") { _ in AppGate.shared.lock() })
+        }
         if model.runsConnectors, !model.connectors.isEmpty {
             commands.append(PaletteCommand(id: "run-connectors", title: "Run All Connectors", symbol: "arrow.triangle.2.circlepath",
                                            shortcut: "⌥⌘R", keywords: "sync now") { $0.runAllConnectors() })

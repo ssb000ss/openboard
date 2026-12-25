@@ -171,7 +171,7 @@ enum SnapshotRunner {
         exit(failures == 0 ? 0 : 1)
     }
 
-    private static func openSettings() async {
+    static func openSettings() async {
         let settingsItem = NSApp.mainMenu?.items.first?.submenu?.items.first { $0.keyEquivalent == "," }
         if let settingsItem, let action = settingsItem.action {
             NSApp.sendAction(action, to: settingsItem.target, from: settingsItem)

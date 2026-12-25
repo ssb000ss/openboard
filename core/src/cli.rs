@@ -7,8 +7,8 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-use crate::ProjectStore;
 use crate::agent::{self, Command};
+use crate::lock::Access;
 
 /// Runs one command line (the arguments after the program name) and returns its exit status.
 pub fn run(mut args: Vec<String>) -> i32 {
@@ -32,10 +32,6 @@ pub fn run(mut args: Vec<String>) -> i32 {
     if !std::path::Path::new(&store_path).exists() {
         return fail(&format!("No OpenBoard data at {store_path}. Open the app once, or pass --store <path>."));
     }
-    let store = match ProjectStore::open(store_path.clone()) {
-        Ok(store) => store,
-        Err(error) => return fail(&error.to_string()),
-    };
     // A connector the runner started may do only what it asked for when it was added.
     let connector = match running_connector(&store_path) {
         Ok(connector) => connector,
@@ -46,14 +42,19 @@ pub fn run(mut args: Vec<String>) -> i32 {
     {
         return fail(&error.to_string());
     }
+    // Opens the store itself, for each call.
+    if command == Command::Mcp {
+        return serve_mcp(&store_path);
+    }
+    let access = match Access::open(&store_path) {
+        Ok(access) => access,
+        Err(error) => return fail(&error.to_string()),
+    };
+    let store = &access.store;
     match command {
-        Command::Mcp => {
-            store.set_actor("mcp");
-            serve_mcp(&store)
-        }
         Command::Tool(tool, arguments) => {
             store.set_actor(cli_actor());
-            match agent::call(&store, tool, &arguments) {
+            match agent::call(store, tool, &arguments) {
                 Ok(value) => {
                     println!("{}", serde_json::to_string_pretty(&value).unwrap_or_default());
                     0
@@ -71,17 +72,17 @@ pub fn run(mut args: Vec<String>) -> i32 {
                     Err(error) => return fail(&error.to_string()),
                 },
             };
-            print_changes(&store, since, follow, &skip_device, &connector)
+            print_changes(&access, since, follow, &skip_device, &connector)
         }
         Command::Apply => {
             store.set_actor(cli_actor());
-            apply_stdin(&store)
+            apply_from(&access, std::io::stdin().lock())
         }
         Command::Batch => {
             store.set_actor(cli_actor());
-            batch_stdin(&store, connector.as_ref())
+            batch_from(&access, connector.as_ref(), std::io::stdin().lock())
         }
-        Command::Connector(words) => match crate::connector::command::run(&store, &store_path, &words) {
+        Command::Connector(words) => match crate::connector::command::run(&access, &store_path, &words) {
             Ok(Value::String(text)) => {
                 print!("{text}");
                 0
@@ -92,7 +93,7 @@ pub fn run(mut args: Vec<String>) -> i32 {
             }
             Err(error) => fail(&error.to_string()),
         },
-        Command::Help | Command::Refused(_) => 0,
+        Command::Help | Command::Mcp | Command::Refused(_) => 0,
     }
 }
 
@@ -101,14 +102,19 @@ pub fn run(mut args: Vec<String>) -> i32 {
 /// on until its output is closed.
 /// `openboard apply`: change lines on stdin, applied in one transaction; prints what became of them
 /// and this store's device id. A line that isn't JSON is refused like any bad change.
-fn apply_stdin(store: &std::sync::Arc<ProjectStore>) -> i32 {
+fn apply_from(access: &Access, input: impl BufRead) -> i32 {
+    let store = &access.store;
     let mut lines = Vec::new();
-    for line in std::io::stdin().lock().lines() {
+    for line in input.lines() {
         let Ok(line) = line else { return fail("Couldn't read the changes from stdin.") };
         if line.trim().is_empty() {
             continue;
         }
         lines.push(serde_json::from_str::<Value>(&line).unwrap_or(Value::String(line)));
+    }
+    // The app may have locked while this waited for its input.
+    if let Err(error) = access.check() {
+        return fail(&error.to_string());
     }
     let summary = match store.apply_changes(&lines) {
         Ok(summary) => summary,
@@ -143,9 +149,9 @@ fn check_command(manifest: &crate::connector::Manifest, command: &Command) -> Re
     }
 }
 
-fn batch_stdin(store: &std::sync::Arc<ProjectStore>, connector: Option<&crate::connector::Manifest>) -> i32 {
+pub(crate) fn batch_from(access: &Access, connector: Option<&crate::connector::Manifest>, input: impl BufRead) -> i32 {
     let mut calls = Vec::new();
-    for (index, line) in std::io::stdin().lock().lines().enumerate() {
+    for (index, line) in input.lines().enumerate() {
         let Ok(line) = line else { return fail("Couldn't read the calls from stdin.") };
         if line.trim().is_empty() {
             continue;
@@ -159,7 +165,11 @@ fn batch_stdin(store: &std::sync::Arc<ProjectStore>, connector: Option<&crate::c
         Some(manifest) => crate::connector::guard::check_tool(manifest, tool, args),
         None => Ok(()),
     };
-    match agent::run_batch_checked(store, &calls, &check) {
+    // The app may have locked while this waited for its input.
+    if let Err(error) = access.check() {
+        return fail(&error.to_string());
+    }
+    match agent::run_batch_checked(&access.store, &calls, &check) {
         Ok(answers) => {
             let answer = serde_json::json!({ "calls": answers.len(), "answers": answers });
             println!("{}", serde_json::to_string_pretty(&answer).unwrap_or_default());
@@ -169,17 +179,15 @@ fn batch_stdin(store: &std::sync::Arc<ProjectStore>, connector: Option<&crate::c
     }
 }
 
-fn print_changes(
-    store: &std::sync::Arc<ProjectStore>,
-    mut since: i64,
-    follow: bool,
-    skip_device: &str,
-    connector: &str,
-) -> i32 {
+fn print_changes(access: &Access, mut since: i64, follow: bool, skip_device: &str, connector: &str) -> i32 {
     const BATCH: u32 = 500;
+    let store = &access.store;
     let mut stdout = std::io::stdout();
     let mut version = store.data_version().unwrap_or_default();
     loop {
+        if let Err(error) = access.check() {
+            return fail(&error.to_string());
+        }
         let lines = match store.changes_for(since, BATCH, skip_device, connector) {
             Ok(lines) => lines,
             Err(error) => return fail(&error.to_string()),
@@ -201,6 +209,9 @@ fn print_changes(
         }
         loop {
             std::thread::sleep(std::time::Duration::from_secs(1));
+            if let Err(error) = access.check() {
+                return fail(&error.to_string());
+            }
             let now = store.data_version().unwrap_or_default();
             if now != version {
                 version = now;
@@ -219,7 +230,9 @@ pub(crate) fn cli_actor_from(value: Option<String>) -> String {
 }
 
 /// MCP over stdio: one JSON-RPC message per line in, one per line out.
-fn serve_mcp(store: &std::sync::Arc<ProjectStore>) -> i32 {
+fn serve_mcp(store_path: &str) -> i32 {
+    let open = || Access::open(store_path).map(|access| access.store);
+    let mut actor = String::from("mcp");
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout();
     for line in stdin.lock().lines() {
@@ -228,7 +241,7 @@ fn serve_mcp(store: &std::sync::Arc<ProjectStore>) -> i32 {
             continue;
         }
         let answer = match serde_json::from_str::<Value>(&line) {
-            Ok(message) => agent::handle_mcp(store, &message),
+            Ok(message) => agent::handle_mcp(&open, &mut actor, &message),
             Err(error) => Some(serde_json::json!({
                 "jsonrpc": "2.0", "id": null,
                 "error": { "code": -32700, "message": format!("Parse error: {error}") }

@@ -154,7 +154,9 @@ if [[ -z $identity && " $* " != *" --dmg "* ]]; then
   identity=$(security find-identity -v -p codesigning 2>/dev/null \
     | sed -n 's/^ *[0-9]*) \([0-9A-F]\{40\}\) "Apple Development: .*"$/\1/p' | head -1)
 fi
-codesign --force --sign "${identity:--}" "$app" 2>&1 | grep -v "replacing existing signature" || true
+# The hardened runtime keeps other programs from loading code into the app or reading its memory, which
+# is where the key of a protected store is while it is unlocked.
+codesign --force --options runtime --sign "${identity:--}" "$app" 2>&1 | grep -v "replacing existing signature" || true
 echo "installed $app ($(du -sh "$app" | cut -f1))"
 if [[ $app_name != "$name" ]]; then
   echo "its command: \"$app/Contents/Helpers/openboard\""

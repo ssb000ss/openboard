@@ -4,15 +4,18 @@ import SwiftUI
 
 struct OpenBoardApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
-    @ViewState private var launch = Launch.start()
+    private let gate = AppGate.shared
 
     var body: some Scene {
         Window("OpenBoard", id: "main") {
             Group {
-                switch launch {
+                switch gate.state {
                 case .ready(let model):
                     ContentView(model: model)
+                        .id(ObjectIdentifier(model))
                         .runsTestTools(model)
+                case .locked:
+                    LockScreen(gate: gate)
                 case .failed(let message):
                     ContentUnavailableView(
                         "Can’t Open Your Data",
@@ -29,11 +32,11 @@ struct OpenBoardApp: App {
         .windowStyle(.hiddenTitleBar)
         .restorationBehavior(.disabled)
         .commands {
-            AppCommands(model: launch.model)
+            AppCommands(model: gate.model, gate: gate)
         }
 
         Settings {
-            SettingsView(model: launch.model)
+            SettingsView(model: gate.model, gate: gate)
                 .modifier(Themed())
                 .defaultAppStorage(Launch.defaults)
         }
@@ -47,20 +50,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DockIcon.follow(Launch.defaults)
     }
 
+    /// Not while the data is being converted, and not by accident while the recovery key is on screen and
+    /// nowhere else.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if AppGate.shared.isConverting { return .terminateCancel }
+        guard AppGate.shared.newProtection != nil else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = "Quit without saving the recovery key?"
+        alert.informativeText = "It can’t be shown again. If you forget the password, your data can’t be opened."
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Quit Anyway")
+        return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
     }
 }
 
+/// Where the app starts from: its store and its settings.
 enum Launch {
-    case ready(AppModel)
-    case failed(String)
-
-    var model: AppModel? {
-        guard case .ready(let model) = self else { return nil }
-        return model
-    }
-
     private static let testStore: String? = {
         #if TEST_TOOLS
         if ProcessInfo.processInfo.environment["APP_DRAG_RETURN_TEST"] == "1" {
@@ -93,27 +102,18 @@ enum Launch {
         return defaults
     }()
 
-    static func start() -> Launch {
-        let environment = ProcessInfo.processInfo.environment
-        let path = testStore ?? AppVariant.defaultStorePath
-        // Test runs keep connector secrets in a file beside their store, never in the Keychain.
+    /// Test runs keep connector secrets in a file beside their store, never in the Keychain.
+    static let storePath: String = {
         if testStore != nil { setenv("OPENBOARD_SECRETS", "file", 1) }
-        do {
-            let store = try ProjectStore.open(path: path)
-            if environment["APP_SEED"] == "1" {
-                guard let testStore, isTemporary(testStore) else {
-                    return .failed("Sample data is only written to a store in /tmp (set APP_STORE).")
-                }
-                try TestTools.seed(store)
-            }
-            let model = AppModel(store: store, storePath: path, defaults: defaults)
-            if testStore == nil {
-                Backups.runIfDue(model: model)
-            }
-            return .ready(model)
-        } catch {
-            return .failed(error.userMessage)
+        return testStore ?? AppVariant.defaultStorePath
+    }()
+
+    static func seedIfAsked(_ store: ProjectStore) throws {
+        guard ProcessInfo.processInfo.environment["APP_SEED"] == "1" else { return }
+        guard isTest else {
+            throw CoreError.InvalidInput(message: "Sample data is only written to a store in /tmp (set APP_STORE).")
         }
+        try TestTools.seed(store)
     }
 
     /// Started on a store in /tmp: tests, seed data, and snapshots.

@@ -37,6 +37,11 @@ enum SettingKey {
     static let backUpAttachments = "backUpAttachments"
     static let lastBackupAt = "lastBackupAt"
     static let settingsTab = "settingsTab"
+    static let unlockWithTouchID = "unlockWithTouchID"
+    static let autoLock = "autoLock"
+    static let lockOnSleep = "lockOnSleep"
+    /// Protection was turned on, and the person hasn't confirmed yet that they have the recovery key.
+    static let recoveryKeyUnsaved = "recoveryKeyUnsaved"
     static let swipeBetweenProjects = "swipeBetweenProjects"
     static let themeTint = "themeTint"
     static let sidebarShowsPlanning = "sidebarShowsPlanning"
@@ -81,6 +86,9 @@ enum SettingKey {
             confirmDeletes: true,
             automaticBackups: true,
             backUpAttachments: true,
+            unlockWithTouchID: true,
+            autoLock: AutoLock.standard.rawValue,
+            lockOnSleep: true,
             swipeBetweenProjects: true,
             themeTint: ThemeTint.window.rawValue,
             sidebarShowsPlanning: true,

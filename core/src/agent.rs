@@ -1594,7 +1594,14 @@ fn import_data(store: &ProjectStore, args: &Args) -> Result<Value, CoreError> {
 // MARK: MCP
 
 /// Answers one MCP (JSON-RPC 2.0) message. Notifications get no answer.
-pub fn handle_mcp(store: &Arc<ProjectStore>, message: &Value) -> Option<Value> {
+///
+/// The store is opened for each tool call, so the server notices at once when the app is locked and
+/// never keeps the file from being encrypted. `actor` is the client's name, from `initialize`.
+pub fn handle_mcp(
+    open: &dyn Fn() -> Result<Arc<ProjectStore>, CoreError>,
+    actor: &mut String,
+    message: &Value,
+) -> Option<Value> {
     let id = message.get("id").cloned();
     let method = message.get("method").and_then(Value::as_str).unwrap_or("");
     let params = message.get("params").cloned().unwrap_or(Value::Null);
@@ -1607,7 +1614,7 @@ pub fn handle_mcp(store: &Arc<ProjectStore>, message: &Value) -> Option<Value> {
                 .map(str::trim)
                 .filter(|name| !name.is_empty())
                 .unwrap_or("mcp");
-            store.set_actor(client);
+            *actor = client.to_string();
             Ok(json!({
                 "protocolVersion": params.get("protocolVersion").and_then(Value::as_str).unwrap_or("2025-06-18"),
                 "capabilities": { "tools": {} },
@@ -1628,7 +1635,15 @@ pub fn handle_mcp(store: &Arc<ProjectStore>, message: &Value) -> Option<Value> {
             let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
             // Tool errors are answers the agent can read and fix, not protocol errors.
             let (text, is_error) = if let Some(tool) = TOOLS.iter().find(|tool| tool.name == name) {
-                match missing_argument(tool, &args).map_or_else(|| call(store, name, &args), Err) {
+                let answer = missing_argument(tool, &args).map_or_else(
+                    || {
+                        let store = open()?;
+                        store.set_actor(actor.as_str());
+                        call(&store, name, &args)
+                    },
+                    Err,
+                );
+                match answer {
                     Ok(value) => (serde_json::to_string_pretty(&value).unwrap_or_default(), false),
                     Err(error) => (error.to_string(), true),
                 }
@@ -2620,7 +2635,7 @@ mod tests {
         let call = |args: Value| {
             let message = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call",
                 "params": { "name": "release_task", "arguments": args } });
-            handle_mcp(&store, &message).unwrap()["result"].clone()
+            handle_mcp(&|| Ok(Arc::clone(&store)), &mut String::from("mcp"), &message).unwrap()["result"].clone()
         };
         let refused = call(json!({ "id": "WEB-1" }));
         assert_eq!(refused["isError"], true);
@@ -2762,12 +2777,17 @@ mod tests {
     #[test]
     fn mcp_lists_tools_and_answers_calls() {
         let store = store();
-        let init = handle_mcp(&store, &json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18" } })).unwrap();
+        let (open, mut actor) = (|| Ok(Arc::clone(&store)), String::from("mcp"));
+        let init = handle_mcp(&open, &mut actor, &json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18" } })).unwrap();
         assert_eq!(init["result"]["serverInfo"]["name"], "openboard");
         assert!(init["result"]["instructions"].as_str().unwrap().contains("WEB-12"));
-        assert!(handle_mcp(&store, &json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
+        assert!(
+            handle_mcp(&open, &mut actor, &json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
+                .is_none()
+        );
 
-        let list = handle_mcp(&store, &json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" })).unwrap();
+        let list =
+            handle_mcp(&open, &mut actor, &json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" })).unwrap();
         let names: Vec<&str> =
             list["result"]["tools"].as_array().unwrap().iter().filter_map(|t| t["name"].as_str()).collect();
         assert_eq!(
@@ -2799,7 +2819,8 @@ mod tests {
         );
 
         let created = handle_mcp(
-            &store,
+            &open,
+            &mut actor,
             &json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call",
             "params": { "name": "create_task", "arguments": { "project": "WEB", "title": "From MCP" } } }),
         )
@@ -2808,21 +2829,46 @@ mod tests {
         assert!(created["result"]["content"][0]["text"].as_str().unwrap().contains("WEB-1"));
 
         let refused = handle_mcp(
-            &store,
+            &open,
+            &mut actor,
             &json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/call",
             "params": { "name": "delete_task", "arguments": { "id": "WEB-1" } } }),
         )
         .unwrap();
         assert_eq!(refused["result"]["isError"], true);
         let bad = handle_mcp(
-            &store,
+            &open,
+            &mut actor,
             &json!({ "jsonrpc": "2.0", "id": 5, "method": "tools/call",
             "params": { "name": "update_task", "arguments": { "id": "WEB-1", "priority": "huge" } } }),
         )
         .unwrap();
         assert_eq!(bad["result"]["isError"], true);
-        let unknown = handle_mcp(&store, &json!({ "jsonrpc": "2.0", "id": 6, "method": "resources/list" })).unwrap();
+        let unknown =
+            handle_mcp(&open, &mut actor, &json!({ "jsonrpc": "2.0", "id": 6, "method": "resources/list" })).unwrap();
         assert_eq!(unknown["error"]["code"], -32601);
+    }
+
+    /// The server starts and lists its tools while the app is locked, and works again once it isn't.
+    #[test]
+    fn mcp_answers_that_the_app_is_locked_until_it_is_unlocked() {
+        let store = store();
+        let is_locked = std::cell::Cell::new(true);
+        let open = || if is_locked.get() { Err(CoreError::Locked) } else { Ok(Arc::clone(&store)) };
+        let mut actor = String::from("mcp");
+        let mut send = |method: &str, params: Value| {
+            let message = json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params });
+            handle_mcp(&open, &mut actor, &message).unwrap()["result"].clone()
+        };
+        assert_eq!(send("initialize", json!({}))["serverInfo"]["name"], "openboard");
+        assert!(!send("tools/list", json!({}))["tools"].as_array().unwrap().is_empty());
+
+        let projects = json!({ "name": "list_projects" });
+        let refused = send("tools/call", projects.clone());
+        assert_eq!(refused["isError"], true);
+        assert!(refused["content"][0]["text"].as_str().unwrap().contains("locked"));
+        is_locked.set(false);
+        assert_eq!(send("tools/call", projects)["isError"], false);
     }
 
     #[test]
@@ -2835,16 +2881,19 @@ mod tests {
         let task = store.create_task(todo.id, "Initial".into(), false).unwrap();
         assert_eq!(store.task_history(task.id.clone()).unwrap()[0].actor, "");
 
+        let (open, mut actor) = (|| Ok(Arc::clone(&store)), String::from("mcp"));
         // MCP initialize captures clientInfo.name and attaches it to changes.
         let _ = handle_mcp(
-            &store,
+            &open,
+            &mut actor,
             &json!({
                 "jsonrpc": "2.0", "id": 1, "method": "initialize",
                 "params": { "protocolVersion": "2025-06-18", "clientInfo": { "name": "claude-code", "version": "1.0" } }
             }),
         );
         let _ = handle_mcp(
-            &store,
+            &open,
+            &mut actor,
             &json!({
                 "jsonrpc": "2.0", "id": 2, "method": "tools/call",
                 "params": { "name": "update_task", "arguments": { "id": "WEB-1", "title": "By MCP" } }
@@ -3153,7 +3202,7 @@ mod tests {
                 "jsonrpc": "2.0", "id": 1, "method": "tools/call",
                 "params": { "name": name, "arguments": arguments }
             });
-            handle_mcp(&store, &msg).unwrap()["result"].clone()
+            handle_mcp(&|| Ok(Arc::clone(&store)), &mut String::from("mcp"), &msg).unwrap()["result"].clone()
         };
         assert_eq!(mcp_call("add_attachment", json!({ "id": "WEB-2" }))["isError"], true);
         assert_eq!(mcp_call("remove_attachment", json!({ "id": "WEB-2" }))["isError"], true);

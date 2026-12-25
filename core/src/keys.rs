@@ -161,6 +161,15 @@ pub fn recover_store(path: &str, recovery: &str, new_password: &str) -> Result<S
     Ok(key)
 }
 
+/// Removes the key file, once the store isn't encrypted any more.
+pub(crate) fn forget_password(path: &str) -> Result<(), CoreError> {
+    let _lock = KeyLock::take(path)?;
+    if encryption::is_encrypted(path)? {
+        return Err(CoreError::invalid("The data file is still encrypted."));
+    }
+    Ok(std::fs::remove_file(key_file(path))?)
+}
+
 /// The name of the store's key in the system's password store. It stays when the password changes.
 pub(crate) fn store_id(path: &str) -> Result<String, CoreError> {
     Ok(KeyFile::read(path)?.id)

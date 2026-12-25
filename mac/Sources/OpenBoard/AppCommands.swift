@@ -14,6 +14,7 @@ extension FocusedValues {
 
 struct AppCommands: Commands {
     let model: AppModel?
+    let gate: AppGate
     @FocusedValue(\.moduleArchiveTarget) private var focusedModule
     // SwiftUI re-reads these when AppKit updates the menus, which it does before matching a key
     // press, so they are current whenever a shortcut fires.
@@ -31,6 +32,12 @@ struct AppCommands: Commands {
     }
 
     var body: some Commands {
+        CommandGroup(after: .appSettings) {
+            Button("Lock OpenBoard") { gate.lock() }
+                .keyboardShortcut("l", modifiers: [.command, .control])
+                .disabled(!gate.canLock)
+        }
+
         CommandGroup(replacing: .newItem) {
             Button("New Work Item…") { model?.beginNewTask() }
                 .keyboardShortcut("n")

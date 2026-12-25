@@ -62,6 +62,16 @@ impl ProjectStore {
     }
 }
 
+impl ProjectStore {
+    /// Closes the file and drops what was read from it, whoever still holds this store: every later
+    /// call fails. SQLCipher wipes the key as the connection closes.
+    pub(crate) fn close(&self) -> Result<(), CoreError> {
+        let closed = std::mem::replace(&mut *self.connection(), Connection::open_in_memory()?);
+        *self.search_index.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = SearchIndex::default();
+        closed.close().map_err(|(_, error)| error.into())
+    }
+}
+
 #[uniffi::export]
 impl ProjectStore {
     #[uniffi::constructor]

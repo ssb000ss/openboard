@@ -22,14 +22,14 @@ in any app; every ❌ below is an absent feature, not a broken one.
 
 ## Summary
 
-Counts generated mechanically from the tables below (127 feature rows; a cell's first
+Counts generated mechanically from the tables below (131 feature rows; a cell's first
 symbol decides it, so "❌ GUI · ✅ CLI" counts as ❌).
 
 | Platform | ✅ Full | ◐ Partial | ❌ Missing in GUI | Rows |
 |---|---|---|---|---|
-| macOS | 104 | 11 | 12 | 127 |
-| Windows | 88 | 27 | 12 | 127 |
-| Linux | 41 | 52 | 34 | 127 |
+| macOS | 107 | 12 | 12 | 131 |
+| Windows | 88 | 27 | 16 | 131 |
+| Linux | 41 | 52 | 38 | 131 |
 
 Headline gaps:
 
@@ -44,6 +44,7 @@ Headline gaps:
 - **Linux** has a solid core GUI but the longest missing list (no full connector
   management, commits, menu bar, settings search, edit sheet). Its single binary delegates all arguments to the core CLI, so it is
   **CLI-complete** despite the GUI gaps.
+- **Password protection** (encrypted data, lock screen, auto-lock) is on macOS only so far.
 - **Cycles are missing in all three GUIs and in the CLI/MCP**: the core store has full CRUD
   (reachable only through UniFFI/FFI, called by no GUI); cycle data round-trips through
   export/import/sync untouched. The sync feed (`changes`/`apply`/`batch`) is CLI-only on
@@ -190,7 +191,11 @@ Headline gaps:
 
 | Feature | macOS | Windows | Linux |
 |---|---|---|---|
-| Settings window with panes + search jump-to-setting | ✅ 880×700 default (resizable, Esc clears search then closes), 7 panes, ⌘F search, ⌘K handoff, scroll + highlight | ✅ 880×700 default (resizable, Esc clears search then closes), 6 panes (no Connectors), Ctrl+F search, Ctrl+K handoff | ◐ single 440px modal, subset of controls, no search, no panes |
+| Settings window with panes + search jump-to-setting | ✅ 880×700 default (resizable, Esc clears search then closes), 8 panes, ⌘F search, ⌘K handoff, scroll + highlight | ✅ 880×700 default (resizable, Esc clears search then closes), 6 panes (no Connectors), Ctrl+F search, Ctrl+K handoff | ◐ single 440px modal, subset of controls, no search, no panes |
+| Protect the data with a password (encrypted store, recovery key, change, turn off) | ◐ Settings › Security; backups, exports, and attached files aren't encrypted yet | ❌ | ❌ |
+| Lock screen with password and recovery key | ✅ | ❌ | ❌ |
+| Unlock with the system's biometrics | ✅ Touch ID | ❌ | ❌ |
+| Lock on sleep, after a time without input, and by hand | ✅ ⌃⌘L, menu, palette | ❌ | ❌ |
 | Appearance system/light/dark + accent choice | ✅ follows system accent option | ✅ follows Windows accent option | ✅ follows GNOME scheme/accent when available (other desktops: light unless set); accent defaults to blue, system accent is opt-in |
 | Global interface style (glass vs solid everywhere) | ✅ Liquid Glass / Solid setting | ◐ experimental "tinted search and menus" toggle only | ◐ translucent CSS on board cards only |
 | Card glass/solid style | ✅ own setting, real glass effect | ◐ "Acrylic" label over a translucent brush in dark mode only; light cards opaque white (no AcrylicBrush used) | ◐ Display menu picker; board cards only, Home blocks stay solid |

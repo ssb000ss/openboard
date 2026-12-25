@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 enum SettingsTab: String, CaseIterable {
-    case general, appearance, sidebar, board, data, connectors, icon
+    case general, appearance, sidebar, board, data, security, connectors, icon
 }
 
 /// The Settings window, laid out like System Settings: the panes in a sidebar with a search field
@@ -11,6 +11,7 @@ enum SettingsTab: String, CaseIterable {
 /// ⌘K hands over a setting the same way through `model.revealedSetting`.
 struct SettingsView: View {
     let model: AppModel?
+    let gate: AppGate
     @AppStorage(SettingKey.settingsTab) private var tab: SettingsTab = .general
     @ViewState private var query = ""
     /// The sidebar row: a pane's entry, or a search result's.
@@ -33,6 +34,10 @@ struct SettingsView: View {
                     .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
                     .task(id: revealed) { await point(to: revealed, with: proxy) }
             }
+        }
+        // Over any pane, and only while unlocked: the key must not show on a locked app.
+        .sheet(isPresented: Binding(get: { gate.newProtection != nil && gate.model != nil }, set: { _ in })) {
+            if let protection = gate.newProtection { RecoveryKeySheet(gate: gate, protection: protection) }
         }
         .background(FixedSidebar())
         .background(SettingsWindowSetup())
@@ -120,6 +125,7 @@ struct SettingsView: View {
         case .sidebar: SidebarSettings()
         case .board: BoardSettings()
         case .data: DataSettings(model: model)
+        case .security: SecuritySettings(gate: gate)
         case .connectors: ConnectorsSettings(model: model)
         case .icon: IconSettings()
         }
@@ -527,7 +533,7 @@ private struct DataSettings: View {
                     .settingAnchor(.transfer)
                 }
             } else {
-                Text("Your data could not be opened.")
+                Text(AppGate.shared.isProtected ? "OpenBoard is locked." : "Your data could not be opened.")
                     .foregroundStyle(.secondary)
             }
         }

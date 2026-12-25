@@ -159,6 +159,64 @@ pub fn encrypt_store(path: &str, key: &StoreKey) -> Result<PathBuf, CoreError> {
     result.map(|()| backup)
 }
 
+/// Removes what a conversion that was cut off left beside the store. The caller makes sure none is running.
+pub(crate) fn remove_unfinished(path: &str) -> Result<(), CoreError> {
+    for ending in ["encrypting", "decrypting"] {
+        remove_with_journal(&beside(Path::new(path), ending))?;
+    }
+    Ok(())
+}
+
+/// The unencrypted copies [`encrypt_store`] made that are still beside the store.
+pub(crate) fn unencrypted_copies(path: &str) -> Result<Vec<PathBuf>, CoreError> {
+    let prefix = beside(Path::new(path), "unencrypted-");
+    let (Some(folder), Some(prefix)) = (prefix.parent(), prefix.file_name().and_then(|name| name.to_str())) else {
+        return Ok(Vec::new());
+    };
+    let mut copies = Vec::new();
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        let is_copy = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.strip_prefix(prefix))
+            .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|byte| byte.is_ascii_digit()));
+        if is_copy {
+            copies.push(entry.path());
+        }
+    }
+    copies.sort();
+    Ok(copies)
+}
+
+/// Turns the encrypted store at `path` back into an unencrypted one, with the same care as
+/// [`encrypt_store`]. No copy is left: the encrypted original goes with the rename.
+pub fn decrypt_store(path: &str, key: &StoreKey) -> Result<(), CoreError> {
+    let store = Path::new(path);
+    if !store.exists() {
+        return Err(CoreError::invalid(format!("No OpenBoard data at {path}.")));
+    }
+    let working = beside(store, "decrypting");
+    remove_with_journal(&working)?;
+    let result = decrypt_into_place(store, &working, key);
+    if result.is_err() {
+        let _ = remove_with_journal(&working);
+    }
+    result
+}
+
+fn decrypt_into_place(store: &Path, working: &Path, key: &StoreKey) -> Result<(), CoreError> {
+    let source = Connection::open(store)?;
+    unlock(&source, Some(key))?;
+    take_over(&source)?;
+    // An empty key is SQLCipher's way to say "not encrypted".
+    let version = copy_into(&source, working, "")?;
+    let plain = Connection::open(working)?;
+    check(&plain, version)?;
+    plain.close().map_err(|(_, error)| error)?;
+    replace(store, working, source)
+}
+
 fn encrypt_into_place(store: &Path, working: &Path, backup: &Path, key: &StoreKey) -> Result<(), CoreError> {
     let source = Connection::open(store)?;
     unlock(&source, None).map_err(|error| match error {
@@ -166,14 +224,7 @@ fn encrypt_into_place(store: &Path, working: &Path, backup: &Path, key: &StoreKe
         other => other,
     })?;
     take_over(&source)?;
-    source.execute("ATTACH DATABASE ?1 AS encrypted KEY ?2", (text(working)?, key.literal().as_str()))?;
-    source.execute_batch("BEGIN EXCLUSIVE")?;
-    source.query_row("SELECT sqlcipher_export('encrypted')", [], |_| Ok(()))?;
-    // Not part of the export, and without it every migration would run again.
-    let version: i64 = source.query_row("PRAGMA main.user_version", [], |row| row.get(0))?;
-    source.pragma_update(Some("encrypted"), "user_version", version)?;
-    compare(&source)?;
-    source.execute_batch("COMMIT; DETACH DATABASE encrypted")?;
+    let version = copy_into(&source, working, key.literal().as_str())?;
 
     source.execute("VACUUM main INTO ?1", [text(backup)?])?;
     check(&Connection::open(backup)?, version)?;
@@ -186,6 +237,25 @@ fn encrypt_into_place(store: &Path, working: &Path, backup: &Path, key: &StoreKe
     }
     encrypted.close().map_err(|(_, error)| error)?;
 
+    replace(store, working, source)
+}
+
+/// Copies everything in `source` to a new file with the key `key`, compares the two, and returns the
+/// schema version.
+fn copy_into(source: &Connection, working: &Path, key: &str) -> Result<i64, CoreError> {
+    source.execute("ATTACH DATABASE ?1 AS copy KEY ?2", (text(working)?, key))?;
+    source.execute_batch("BEGIN EXCLUSIVE")?;
+    source.query_row("SELECT sqlcipher_export('copy')", [], |_| Ok(()))?;
+    // Not part of the export, and without it every migration would run again.
+    let version: i64 = source.query_row("PRAGMA main.user_version", [], |row| row.get(0))?;
+    source.pragma_update(Some("copy"), "user_version", version)?;
+    compare(source)?;
+    source.execute_batch("COMMIT; DETACH DATABASE copy")?;
+    Ok(version)
+}
+
+/// Puts the file at `working` in the store's place in one step.
+fn replace(store: &Path, working: &Path, source: Connection) -> Result<(), CoreError> {
     // Windows can't replace an open file. Elsewhere the lock is kept until the new file is there, so
     // no process can write to the old one in between.
     if cfg!(windows) {
@@ -216,13 +286,13 @@ fn take_over(source: &Connection) -> Result<(), CoreError> {
     Ok(())
 }
 
-/// Fails unless `encrypted` holds the same schema and the same rows as `main`.
+/// Fails unless `copy` holds the same schema and the same rows as `main`.
 fn compare(source: &Connection) -> Result<(), CoreError> {
     // Planner statistics (`sqlite_stat1`) aren't data and aren't copied.
     let schema = |name: &str| {
         format!("SELECT type, name, tbl_name, sql FROM {name}.sqlite_master WHERE name NOT LIKE 'sqlite_stat%'")
     };
-    if differs(source, &schema("main"), &schema("encrypted"))? {
+    if differs(source, &schema("main"), &schema("copy"))? {
         return Err(not_the_same("the tables differ"));
     }
     let tables = source
@@ -234,7 +304,7 @@ fn compare(source: &Connection) -> Result<(), CoreError> {
         .collect::<Result<Vec<_>, _>>()?;
     for table in tables {
         let rows = |name: &str| format!("SELECT * FROM {name}.\"{}\"", table.replace('"', "\"\""));
-        if differs(source, &rows("main"), &rows("encrypted"))? {
+        if differs(source, &rows("main"), &rows("copy"))? {
             return Err(not_the_same(&format!("{table} differs")));
         }
     }
@@ -442,13 +512,13 @@ mod tests {
         source
             .execute_batch(
                 "CREATE TABLE item (name TEXT); INSERT INTO item VALUES ('a'), ('b'); \
-                 ATTACH ':memory:' AS encrypted; CREATE TABLE encrypted.item (name TEXT);",
+                 ATTACH ':memory:' AS copy; CREATE TABLE copy.item (name TEXT);",
             )
             .unwrap();
         assert!(compare(&source).is_err());
-        source.execute_batch("INSERT INTO encrypted.item VALUES ('a'), ('c')").unwrap();
+        source.execute_batch("INSERT INTO copy.item VALUES ('a'), ('c')").unwrap();
         assert!(compare(&source).is_err());
-        source.execute_batch("UPDATE encrypted.item SET name = 'b' WHERE name = 'c'").unwrap();
+        source.execute_batch("UPDATE copy.item SET name = 'b' WHERE name = 'c'").unwrap();
         assert!(compare(&source).is_ok());
     }
 

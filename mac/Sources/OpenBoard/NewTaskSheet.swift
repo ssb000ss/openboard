@@ -130,6 +130,9 @@ struct NewTaskSheet: View {
         .padding(20)
         .frame(width: 820)
         .onAppear { focused = .title }
+        // So locking the app doesn't lose what was typed.
+        .onDisappear { model.draftBeingEdited = nil }
+        .onChange(of: draft, initial: true) { model.draftBeingEdited = draft }
     }
 
     private var labelSummary: String {
