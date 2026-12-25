@@ -76,6 +76,23 @@ pub(crate) fn unlock(connection: &Connection, key: Option<&StoreKey>) -> Result<
     }
 }
 
+pub(crate) fn is_encrypted(path: &str) -> Result<bool, CoreError> {
+    match unlock(&Connection::open(path)?, None) {
+        Ok(()) => Ok(false),
+        Err(CoreError::Locked) => Ok(true),
+        Err(error) => Err(error),
+    }
+}
+
+/// Whether `key` opens the store at `path`.
+pub(crate) fn opens(path: &str, key: &StoreKey) -> Result<bool, CoreError> {
+    match unlock(&Connection::open(path)?, Some(key)) {
+        Ok(()) => Ok(true),
+        Err(CoreError::InvalidInput { .. }) => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
 /// Which file is at `path` now, to notice that another process replaced it. Windows refuses to
 /// replace a file that is open, so there is nothing to notice there.
 #[cfg(unix)]

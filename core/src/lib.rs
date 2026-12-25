@@ -14,6 +14,8 @@ mod external_import;
 mod feed;
 pub mod ffi;
 mod git;
+mod keychain;
+mod keys;
 mod model;
 mod restore;
 mod search;
@@ -24,6 +26,8 @@ pub use attachments::AttachmentCopies;
 pub use encryption::{StoreKey, encrypt_store};
 pub use error::CoreError;
 pub use git::{CommitDetails, GitCommit};
+pub use keychain::{forget_key, remember_key, remembered_key};
+pub use keys::{ProtectedStore, RecoveryKey, change_password, protect_store, recover_store, unlock_store};
 pub use model::{
     AgentSession, Attachment, Cycle, ItemLink, Lane, LinkKind, Module, NewProject, OutsideLink, Pin, PinKind, Priority,
     Project, SwimlaneMove, TaskChange, TaskItem, TaskKind, TaskLabel, TaskStatus, ThemeMode,

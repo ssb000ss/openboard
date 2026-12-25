@@ -24,6 +24,9 @@ path = "src/bin/uniffi-bindgen.rs"
 rusqlite = { version = "0.43", features = ["bundled-sqlcipher"] }
 getrandom = "0.4"
 zeroize = "1"
+# The key file (keys.rs): a slow hash of the password, and the cipher around the store's key.
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
@@ -36,6 +39,8 @@ rusqlite = { version = "0.43", features = ["bundled-sqlcipher-vendored-openssl"]
 # Connector secrets: the system's password store on each platform (connector/secrets.rs).
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3.6", features = ["apple-native"] }
+# The store's own key, read without ever showing a Keychain prompt (keychain.rs); keyring can't do that.
+security-framework = "3"
 
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3.6", features = ["windows-native"] }
@@ -43,6 +48,11 @@ keyring = { version = "3.6", features = ["windows-native"] }
 # Secret Service over D-Bus; libdbus is built in, so no system headers are needed.
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
 keyring = { version = "3.6", features = ["sync-secret-service", "crypto-rust", "vendored"] }
+
+# Argon2 is slow on purpose, and unusably slow in a debug build.
+[profile.dev.package]
+argon2.opt-level = 3
+blake2.opt-level = 3
 
 [profile.release]
 codegen-units = 1
