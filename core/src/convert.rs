@@ -295,7 +295,7 @@ mod tests {
     impl Folder {
         fn new() -> Self {
             let folder = std::env::temp_dir().join(format!("openboard-convert-{}", uuid::Uuid::new_v4().simple()));
-            for dir in ["attachments", "Backups/attachments", "Connectors/echo/.openboard"] {
+            for dir in ["attachments", "Backups/attachments", &format!("{}/echo/.openboard", connectors())] {
                 fs::create_dir_all(folder.join(dir)).unwrap();
             }
             Self(folder)
@@ -344,12 +344,18 @@ mod tests {
 
     const ID: &str = "0123456789abcdef0123456789abcdef";
 
+    /// The connectors' folder: its name on Linux differs by case.
+    fn connectors() -> String {
+        let folder = Connectors::for_store("/a/OpenBoard.sqlite").root().file_name().unwrap().to_owned();
+        folder.into_string().unwrap()
+    }
+
     fn everything() -> [String; 4] {
         [
             format!("attachments/{ID}.txt"),
             format!("Backups/attachments/{ID}.txt"),
             "Backups/OpenBoard 2026.json".to_string(),
-            "Connectors/echo/.openboard/log.txt".to_string(),
+            format!("{}/echo/.openboard/log.txt", connectors()),
         ]
     }
 
