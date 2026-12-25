@@ -26,9 +26,8 @@ let package = Package(
                 .unsafeFlags(["-Xlinker", "-load_hidden", "-Xlinker", rustCoreLibrary,
                               "-Xlinker", "-dead_strip"], .when(platforms: [.macOS])),
                 .linkedLibrary("iconv"),
-                // The core uses the system's SQLite (see core/Cargo.toml).
-                .linkedLibrary("sqlite3"),
-                // Connector secrets go to the Keychain (keyring, see core/Cargo.toml).
+                // Connector secrets go to the Keychain (keyring), and the core's own SQLite encrypts with
+                // CommonCrypto (see core/Cargo.toml).
                 .linkedFramework("Security"),
                 .linkedFramework("CoreFoundation"),
             ]

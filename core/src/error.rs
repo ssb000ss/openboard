@@ -8,6 +8,9 @@ pub enum CoreError {
     InvalidInput { message: String },
     #[error("{message}")]
     Import { message: String },
+    /// The store is encrypted and was opened without its key.
+    #[error("OpenBoard is locked. Unlock it in the app, then try again.")]
+    Locked,
 }
 
 impl CoreError {

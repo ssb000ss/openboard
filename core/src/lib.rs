@@ -8,6 +8,7 @@ mod clock;
 pub mod connector;
 mod db;
 mod discard;
+mod encryption;
 mod error;
 mod external_import;
 mod feed;
@@ -20,6 +21,7 @@ mod store;
 mod transfer;
 
 pub use attachments::AttachmentCopies;
+pub use encryption::{StoreKey, encrypt_store};
 pub use error::CoreError;
 pub use git::{CommitDetails, GitCommit};
 pub use model::{

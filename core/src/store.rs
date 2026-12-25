@@ -7,6 +7,7 @@ use serde_json::json;
 
 use crate::attachments::{self, AttachmentCopies};
 use crate::db;
+use crate::encryption::{self, StoreKey};
 use crate::error::CoreError;
 use crate::model::{
     AgentSession, Attachment, Cycle, ItemLink, Lane, LinkKind, Module, NewProject, OutsideLink, PROJECT_COLORS, Pin,
@@ -27,28 +28,45 @@ pub struct ProjectStore {
     attachments_dir: Option<PathBuf>,
 }
 
-#[uniffi::export]
 impl ProjectStore {
-    #[uniffi::constructor]
-    pub fn open(path: String) -> Result<Arc<Self>, CoreError> {
+    /// Opens the encrypted store at `path`, or creates one. An unencrypted store is refused, so data
+    /// never ends up unprotected unnoticed; `encrypt_store` turns one into an encrypted store.
+    pub fn open_encrypted(path: &str, key: &StoreKey) -> Result<Arc<Self>, CoreError> {
+        Self::open_with(path, Some(key))
+    }
+
+    fn open_with(path: &str, key: Option<&StoreKey>) -> Result<Arc<Self>, CoreError> {
+        let file = encryption::file_id(path);
         let mut connection = if path == IN_MEMORY {
             Connection::open_in_memory()?
         } else {
-            if let Some(parent) = Path::new(&path).parent() {
+            if let Some(parent) = Path::new(path).parent() {
                 std::fs::create_dir_all(parent)?;
             }
-            Connection::open(&path)?
+            Connection::open(path)?
         };
+        encryption::unlock(&connection, key)?;
         // Agents run as their own processes on the same file. Every write transaction takes the
         // write lock when it begins, so what it reads can't change under it before it commits.
         connection.set_transaction_behavior(TransactionBehavior::Immediate);
+        encryption::enter_wal(&connection, path, file)?;
         db::prepare(&connection)?;
+        // From here on, this connection keeps another process from encrypting the store.
+        encryption::still_there(path, file)?;
         Ok(Arc::new(Self {
             connection: Mutex::new(connection),
             search_index: Mutex::default(),
             actor: Mutex::new(String::new()),
-            attachments_dir: attachments::dir_for_store(&path),
+            attachments_dir: attachments::dir_for_store(path),
         }))
+    }
+}
+
+#[uniffi::export]
+impl ProjectStore {
+    #[uniffi::constructor]
+    pub fn open(path: String) -> Result<Arc<Self>, CoreError> {
+        Self::open_with(&path, None)
     }
 
     pub fn projects(&self, include_archived: bool) -> Result<Vec<Project>, CoreError> {

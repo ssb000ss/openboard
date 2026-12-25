@@ -12,7 +12,7 @@
 //!   a store handle from [`ob_store_open`] goes back through [`ob_store_close`], once.
 //!
 //! A call answers `{"ok": <value>}` or `{"error": {"kind": "...", "message": "..."}}`. Kinds are
-//! `storage`, `not_found`, `invalid_input`, `import` (the [`CoreError`] cases), and `bad_call` for a
+//! `storage`, `not_found`, `invalid_input`, `import`, `locked` (the [`CoreError`] cases), and `bad_call` for a
 //! method or argument the bridge doesn't know.
 
 use std::ffi::{CStr, CString, c_char};
@@ -146,6 +146,7 @@ pub fn call(store: &Arc<ProjectStore>, method: &str, arguments: &Value) -> Value
                 CoreError::NotFound { .. } => "not_found",
                 CoreError::InvalidInput { .. } => "invalid_input",
                 CoreError::Import { .. } => "import",
+                CoreError::Locked => "locked",
             };
             json!({ "error": { "kind": kind, "message": error.to_string() } })
         }
