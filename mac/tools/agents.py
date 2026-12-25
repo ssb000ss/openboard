@@ -162,6 +162,10 @@ def attachments(app: App, agent: Agent) -> None:
     done = cli(app.store, "export", str(export))
     check(done.returncode == 0 and SECRET.encode() not in export.read_bytes(), "openboard export writes an encrypted file", done)
     app.lock()
+    # Agents are refused first, then the copy goes.
+    started = time.monotonic()
+    while copy.exists() and time.monotonic() - started < 1:
+        time.sleep(0.02)
     check(not copy.exists(), "the opened copy goes when the app locks")
 
 
