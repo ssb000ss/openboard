@@ -21,24 +21,14 @@ struct ProjectReport {
 
     var summary: String {
         let done = count(.done), total = tasks.count
-        let start = switch done {
-        case 0: total == 1 ? "One thing to do, not done yet." : "\(Self.capital(total)) things to do, none of them done yet."
-        case total: total == 1 ? "The one thing here is done." : "All \(HomeAgenda.count(total)) things are done."
-        default: "\(Self.capital(done)) of \(HomeAgenda.count(total)) things \(done == 1 ? "is" : "are") done."
+        let progress = switch done {
+        case 0: total == 1 ? String(localized: "One thing to do, not done yet.") : String(localized: "\(total) things to do, none of them done yet.")
+        case total: total == 1 ? String(localized: "The one thing here is done.") : String(localized: "All \(total) things are done.")
+        case 1: String(localized: "One of \(total) things is done.")
+        default: String(localized: "\(done) of \(total) things are done.")
         }
-        var rest: [String] = []
-        if !late.isEmpty { rest.append("\(HomeAgenda.count(late.count)) \(late.count == 1 ? "is" : "are") late") }
-        let held = tasks.filter { $0.agentSession == .working }
-        if let task = held.first {
-            rest.append(held.count == 1 ? "\(HomeAgenda.name(ofAgentOn: task)) is working on “\(task.title)”" : "agents are working on \(HomeAgenda.count(held.count))")
-        }
-        guard let first = rest.first else { return start }
-        return start + " " + first.prefix(1).uppercased() + first.dropFirst() + (rest.count > 1 ? ", and " + rest[1] : "") + "."
-    }
-
-    private static func capital(_ count: Int) -> String {
-        let word = HomeAgenda.count(count)
-        return word.prefix(1).uppercased() + word.dropFirst()
+        let overdue: String? = late.isEmpty ? nil : late.count == 1 ? String(localized: "One is late.") : String(localized: "\(late.count) are late.")
+        return [HomeAgenda.spelled(progress), overdue.map(HomeAgenda.spelled), HomeAgenda.agentSentence(tasks)].compactMap(\.self).joined(separator: " ")
     }
 }
 
@@ -192,7 +182,8 @@ private struct TileLabel: View {
 
     var body: some View {
         let isLate = TileFilter.late.matches(task)
-        let more = [model.module(of: task)?.name, HomeAgenda.agentNote(task), task.status == .done ? "done" : HomeAgenda.dueNote(task).map { isLate ? "late \($0)" : "due \($0)" }]
+        let due = HomeAgenda.dueNote(task).map { isLate ? String(localized: "late \($0)") : String(localized: "due \($0)") }
+        let more = [model.module(of: task)?.name, HomeAgenda.agentNote(task), task.status == .done ? String(localized: "done") : due]
             .compactMap(\.self).joined(separator: ", ")
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 7) {
@@ -229,7 +220,7 @@ private struct TileLegend: View {
                     ForEach(kinds, id: \.self) { kind in
                         part(.kind(kind)) {
                             TileSwatch(kind: kind, status: .done, tone: tones.sample(kind), look: tones.look, side: 20)
-                            Text("\(report.tasks.count { $0.kind == kind }) \(name(kind, report.tasks.count { $0.kind == kind }))")
+                            Text(Counted.of(kind, report.tasks.count { $0.kind == kind }))
                         }
                     }
                 }
@@ -238,7 +229,7 @@ private struct TileLegend: View {
                         if report.count(status) > 0 {
                             part(.status(status)) {
                                 TileLevel(status: status, color: kinds.count == 1 ? tones.color(of: kinds[0]) : .secondary)
-                                Text("\(report.count(status)) \(words(status))").foregroundStyle(.secondary)
+                                Text(words(status, report.count(status))).foregroundStyle(.secondary)
                             }
                         }
                     }
@@ -265,16 +256,12 @@ private struct TileLegend: View {
         .font(.system(size: 13))
     }
 
-    private func name(_ kind: TaskKind, _ count: Int) -> String {
-        kind.title.lowercased() + (count == 1 ? "" : "s")
-    }
-
-    private func words(_ status: TaskStatus) -> String {
+    private func words(_ status: TaskStatus, _ count: Int) -> String {
         switch status {
-        case .done: "done"
-        case .doing: "in progress"
-        case .todo: "to do"
-        case .backlog: "in the backlog"
+        case .done: String(localized: "\(count) done")
+        case .doing: String(localized: "\(count) in progress")
+        case .todo: String(localized: "\(count) to do")
+        case .backlog: String(localized: "\(count) in the backlog")
         }
     }
 
@@ -349,7 +336,7 @@ struct OverviewDetails: View {
         let queue = HomeAgenda(tasks: model.tasks, projectIDs: [project.id]).queue
         if !queue.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                heading("Coming up")
+                heading(String(localized: "Coming up"))
                 HomeList(tasks: queue, limit: 5) { task in
                     let isLate = TileFilter.late.matches(task), agent = HomeAgenda.agentNote(task)
                     HomeRow(model: model, task: task, circle: isLate ? .red : task.status == .doing ? .orange : .secondary,
@@ -365,7 +352,7 @@ struct OverviewDetails: View {
         let done = report.tasks.filter { $0.status == .done }.sorted { ($0.completedAt ?? 0) > ($1.completedAt ?? 0) }
         if !done.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                heading("Finished lately")
+                heading(String(localized: "Finished lately"))
                 HomeList(tasks: done, limit: 3) { task in
                     Button {
                         model.openBeside(task)
@@ -393,9 +380,9 @@ struct OverviewDetails: View {
 
     private var modules: some View {
         VStack(alignment: .leading, spacing: 4) {
-            heading("Modules")
+            heading(String(localized: "Modules"))
             if model.modules.filter({ !$0.archived }).isEmpty {
-                empty("Group the work into parts, like Launch or Blog.", "New Module…") { model.isCreatingModule = true }
+                empty(String(localized: "Group the work into parts, like Launch or Blog."), String(localized: "New Module…")) { model.isCreatingModule = true }
             }
             ForEach(model.modules.filter { !$0.archived }, id: \.id) { module in
                 let tasks = report.tasks.filter { $0.moduleId == module.id }
@@ -427,9 +414,9 @@ struct OverviewDetails: View {
 
     private var labels: some View {
         VStack(alignment: .leading, spacing: 2) {
-            heading("Labels")
+            heading(String(localized: "Labels"))
             if model.labels.isEmpty {
-                empty("Mark work that belongs together, like Design.", "Add Labels…") { model.projectBeingEdited = project }
+                empty(String(localized: "Mark work that belongs together, like Design."), String(localized: "Add Labels…")) { model.projectBeingEdited = project }
             }
             ForEach(model.labels, id: \.id) { label in
                 let count = report.tasks.filter { $0.labelIds.contains(label.id) && $0.status != .done }.count

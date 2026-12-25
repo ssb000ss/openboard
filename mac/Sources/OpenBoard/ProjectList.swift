@@ -28,7 +28,7 @@ struct ProjectList: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
                 PlainTextField(
-                    placeholder: "Find a project", text: $filter, focusesOnAppear: true,
+                    placeholder: String(localized: "Find a project"), text: $filter, focusesOnAppear: true,
                     onSubmit: openHighlighted, onMove: move, onCancel: close
                 )
             }

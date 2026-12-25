@@ -9,7 +9,7 @@ extension UTType {
 
 enum DataTransfer {
     static func exportFile(from model: AppModel) {
-        export(nil, named: "OpenBoard Export \(Day.today)", from: model)
+        export(nil, named: String(localized: "OpenBoard Export \(Day.today)"), from: model)
     }
 
     /// One project, in the same file format, so it can be imported into another store.
@@ -24,7 +24,7 @@ enum DataTransfer {
             // The first type is the one chosen until the person picks the other.
             panel.allowedContentTypes = [.encryptedExport, .json]
             panel.showsContentTypes = true
-            panel.message = "An encrypted file opens with your password or recovery key. Anyone can read a JSON file."
+            panel.message = String(localized: "An encrypted file opens with your password or recovery key. Anyone can read a JSON file.")
         } else {
             panel.allowedContentTypes = [.json]
         }
@@ -44,10 +44,11 @@ enum DataTransfer {
         else { return }
 
         let done = NSAlert()
-        done.messageText = "Import Complete"
-        done.informativeText = "Imported \(counted(summary.projects, "project")) and \(counted(summary.tasks, "task"))."
+        done.messageText = String(localized: "Import Complete")
+        done.informativeText = String(localized: "Imported \(Counted.projects(Int(summary.projects))) and \(Counted.tasks(Int(summary.tasks))).")
         if let missing = model.restoreAttachments(of: export)?.missing, missing > 0 {
-            done.informativeText += " \(counted(missing, "attached file")) couldn’t be found."
+            done.informativeText += " " + (missing == 1 ? String(localized: "1 attached file couldn’t be found.")
+                : String(localized: "\(Int(missing)) attached files couldn’t be found."))
         }
         done.runModal()
     }
@@ -74,28 +75,28 @@ enum DataTransfer {
 
     private static func askPassword(fileName: String, problem: String?) -> String? {
         let alert = NSAlert()
-        alert.messageText = "“\(fileName)” is encrypted"
+        alert.messageText = String(localized: "“\(fileName)” is encrypted")
         alert.informativeText = (problem.map { $0 + " " } ?? "")
-            + "Enter the password OpenBoard had when the file was made, or its recovery key."
+            + String(localized: "Enter the password OpenBoard had when the file was made, or its recovery key.")
         let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-        field.placeholderString = "Password or recovery key"
+        field.placeholderString = String(localized: "Password or recovery key")
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
-        alert.addButton(withTitle: "Open")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Open"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         return alert.runModal() == .alertFirstButtonReturn ? field.stringValue : nil
     }
 
     private static func askImportMode(fileName: String) -> ImportMode? {
         let alert = NSAlert()
-        alert.messageText = "Import “\(fileName)”?"
-        alert.informativeText = """
+        alert.messageText = String(localized: "Import “\(fileName)”?")
+        alert.informativeText = String(localized: """
             Merge adds the file’s projects and tasks and updates the ones you already have. \
             Replace All deletes your current data first.
-            """
-        alert.addButton(withTitle: "Merge")
-        alert.addButton(withTitle: "Replace All")
-        alert.addButton(withTitle: "Cancel")
+            """)
+        alert.addButton(withTitle: String(localized: "Merge"))
+        alert.addButton(withTitle: String(localized: "Replace All"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         alert.buttons[1].hasDestructiveAction = true
         return switch alert.runModal() {
         case .alertFirstButtonReturn: .merge

@@ -19,7 +19,7 @@ struct HomeDayPage: View {
                 header
                     .padding(.bottom, 34)
                 if grouping == .time {
-                    section("New", color: .secondary) { HomeQuickAdd(model: model) }
+                    section(String(localized: "New"), color: .secondary) { HomeQuickAdd(model: model) }
                 } else {
                     Divider().opacity(0.7)
                     HomeQuickAdd(model: model).padding(.vertical, 7)
@@ -34,12 +34,12 @@ struct HomeDayPage: View {
                         .padding(.vertical, 14)
                 }
                 if !agenda.finishedToday.isEmpty {
-                    section("Done today", color: .secondary) {
+                    section(String(localized: "Done today"), color: .secondary) {
                         HomeList(tasks: agenda.finishedToday, limit: 3) { HomeDoneRow(model: model, task: $0) }
                     }
                 }
                 if grouping == .time, model.homeFilter.projectID == nil {
-                    section("Projects", color: .secondary) { DayProjects(model: model, agenda: agenda) }
+                    section(String(localized: "Projects"), color: .secondary) { DayProjects(model: model, agenda: agenda) }
                 }
             }
             .padding(.horizontal, isNarrow ? 28 : 60)
@@ -53,11 +53,11 @@ struct HomeDayPage: View {
 
     @ViewBuilder
     private var byTime: some View {
-        group("Late", agenda.late, color: .red, circle: .red) { HomeAgenda.dueNote($0) }
-        group("Today", agenda.today, color: .primary, circle: accent) { _ in nil }
-        group("This week", agenda.week) { HomeAgenda.dueNote($0) }
-        group("In progress", agenda.started, circle: .orange) { _ in nil }
-        group("Up next", agenda.next, limit: 4) { HomeAgenda.dueNote($0) }
+        group(String(localized: "Late"), agenda.late, color: .red, circle: .red) { HomeAgenda.dueNote($0) }
+        group(String(localized: "Today"), agenda.today, color: .primary, circle: accent) { _ in nil }
+        group(String(localized: "This week"), agenda.week) { HomeAgenda.dueNote($0) }
+        group(String(localized: "In progress"), agenda.started, circle: .orange) { _ in nil }
+        group(String(localized: "Up next"), agenda.next, limit: 4) { HomeAgenda.dueNote($0) }
     }
 
     /// Each project with its own work under it, the most pressing first.
@@ -100,7 +100,7 @@ struct HomeDayPage: View {
                 .padding(.vertical, isNarrow ? -16 : -26)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 7) {
-                Text(Date.now.formatted(.dateTime.weekday(.wide)) + ", " + Date.now.formatted(.dateTime.month(.wide)))
+                Text((Date.now.formatted(.dateTime.weekday(.wide)) + ", " + Date.now.formatted(.dateTime.month(.wide))).sentenceCased)
                     .font(.system(size: isNarrow ? 22 : 28, weight: .semibold))
                     .accessibilityLabel(Date.now.formatted(date: .complete, time: .omitted))
                 Text(agenda.summary)

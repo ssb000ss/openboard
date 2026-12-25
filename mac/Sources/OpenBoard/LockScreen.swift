@@ -110,7 +110,7 @@ struct LockScreen: View {
 
     private func recover() {
         guard newPassword == repeated else {
-            problem = "The passwords don’t match."
+            problem = String(localized: "The passwords don’t match.")
             return
         }
         Task { await attempt { try await gate.recover(recoveryKey: recoveryKey, newPassword: newPassword) } }

@@ -1,0 +1,666 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>%lld tasks</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld задача</string>
+			<key>few</key>
+			<string>%lld задачи</string>
+			<key>many</key>
+			<string>%lld задач</string>
+			<key>other</key>
+			<string>%lld задачи</string>
+		</dict>
+	</dict>
+	<key>%lld features</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld функция</string>
+			<key>few</key>
+			<string>%lld функции</string>
+			<key>many</key>
+			<string>%lld функций</string>
+			<key>other</key>
+			<string>%lld функции</string>
+		</dict>
+	</dict>
+	<key>%lld improvements</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld улучшение</string>
+			<key>few</key>
+			<string>%lld улучшения</string>
+			<key>many</key>
+			<string>%lld улучшений</string>
+			<key>other</key>
+			<string>%lld улучшения</string>
+		</dict>
+	</dict>
+	<key>%lld bugs</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld ошибка</string>
+			<key>few</key>
+			<string>%lld ошибки</string>
+			<key>many</key>
+			<string>%lld ошибок</string>
+			<key>other</key>
+			<string>%lld ошибки</string>
+		</dict>
+	</dict>
+	<key>%lld items</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld задача</string>
+			<key>few</key>
+			<string>%lld задачи</string>
+			<key>many</key>
+			<string>%lld задач</string>
+			<key>other</key>
+			<string>%lld задачи</string>
+		</dict>
+	</dict>
+	<key>%lld projects</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld проект</string>
+			<key>few</key>
+			<string>%lld проекта</string>
+			<key>many</key>
+			<string>%lld проектов</string>
+			<key>other</key>
+			<string>%lld проекта</string>
+		</dict>
+	</dict>
+	<key>%lld labels</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld метка</string>
+			<key>few</key>
+			<string>%lld метки</string>
+			<key>many</key>
+			<string>%lld меток</string>
+			<key>other</key>
+			<string>%lld метки</string>
+		</dict>
+	</dict>
+	<key>%lld open work items</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld открытая задача</string>
+			<key>few</key>
+			<string>%lld открытые задачи</string>
+			<key>many</key>
+			<string>%lld открытых задач</string>
+			<key>other</key>
+			<string>%lld открытые задачи</string>
+		</dict>
+	</dict>
+	<key>%lld open</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld открытая</string>
+			<key>few</key>
+			<string>%lld открытые</string>
+			<key>many</key>
+			<string>%lld открытых</string>
+			<key>other</key>
+			<string>%lld открытые</string>
+		</dict>
+	</dict>
+	<key>%lld late</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld просрочена</string>
+			<key>few</key>
+			<string>%lld просрочены</string>
+			<key>many</key>
+			<string>%lld просрочено</string>
+			<key>other</key>
+			<string>%lld просрочены</string>
+		</dict>
+	</dict>
+	<key>%lld done</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld готова</string>
+			<key>few</key>
+			<string>%lld готовы</string>
+			<key>many</key>
+			<string>%lld готово</string>
+			<key>other</key>
+			<string>%lld готовы</string>
+		</dict>
+	</dict>
+	<key>%lld percent</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld процент</string>
+			<key>few</key>
+			<string>%lld процента</string>
+			<key>many</key>
+			<string>%lld процентов</string>
+			<key>other</key>
+			<string>%lld процента</string>
+		</dict>
+	</dict>
+	<key>%lld percent done</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Готов %lld процент</string>
+			<key>few</key>
+			<string>Готово %lld процента</string>
+			<key>many</key>
+			<string>Готово %lld процентов</string>
+			<key>other</key>
+			<string>Готово %lld процента</string>
+		</dict>
+	</dict>
+	<key>%lld attached files couldn’t be found.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Не найден %lld прикреплённый файл.</string>
+			<key>few</key>
+			<string>Не найдены %lld прикреплённых файла.</string>
+			<key>many</key>
+			<string>Не найдено %lld прикреплённых файлов.</string>
+			<key>other</key>
+			<string>Не найдены %lld прикреплённых файла.</string>
+		</dict>
+	</dict>
+	<key>Show %lld earlier days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Показать ещё %lld день раньше</string>
+			<key>few</key>
+			<string>Показать ещё %lld дня раньше</string>
+			<key>many</key>
+			<string>Показать ещё %lld дней раньше</string>
+			<key>other</key>
+			<string>Показать ещё %lld дня раньше</string>
+		</dict>
+	</dict>
+	<key>%lld older hidden · %@ shown</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@n@ · показано: %2$@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Скрыта %lld старая</string>
+			<key>few</key>
+			<string>Скрыты %lld старые</string>
+			<key>many</key>
+			<string>Скрыто %lld старых</string>
+			<key>other</key>
+			<string>Скрыты %lld старые</string>
+		</dict>
+	</dict>
+	<key>Fold %@, %lld work items</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Свернуть «%1$@», %2$#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld задача</string>
+			<key>few</key>
+			<string>%lld задачи</string>
+			<key>many</key>
+			<string>%lld задач</string>
+			<key>other</key>
+			<string>%lld задачи</string>
+		</dict>
+	</dict>
+	<key>Unfold %@, %lld work items</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Развернуть «%1$@», %2$#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld задача</string>
+			<key>few</key>
+			<string>%lld задачи</string>
+			<key>many</key>
+			<string>%lld задач</string>
+			<key>other</key>
+			<string>%lld задачи</string>
+		</dict>
+	</dict>
+	<key>Agents are working on %lld things.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Агенты работают над %lld задачей.</string>
+			<key>few</key>
+			<string>Агенты работают над %lld задачами.</string>
+			<key>many</key>
+			<string>Агенты работают над %lld задачами.</string>
+			<key>other</key>
+			<string>Агенты работают над %lld задачами.</string>
+		</dict>
+	</dict>
+	<key>Nothing is due today, and %lld things are in progress.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>На сегодня ничего нет, в работе %lld задача.</string>
+			<key>few</key>
+			<string>На сегодня ничего нет, в работе %lld задачи.</string>
+			<key>many</key>
+			<string>На сегодня ничего нет, в работе %lld задач.</string>
+			<key>other</key>
+			<string>На сегодня ничего нет, в работе %lld задачи.</string>
+		</dict>
+	</dict>
+	<key>%lld things are due today.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>На сегодня %lld задача.</string>
+			<key>few</key>
+			<string>На сегодня %lld задачи.</string>
+			<key>many</key>
+			<string>На сегодня %lld задач.</string>
+			<key>other</key>
+			<string>На сегодня %lld задачи.</string>
+		</dict>
+	</dict>
+	<key>%lld things are late, and nothing is due today.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Просрочена %lld задача, на сегодня ничего нет.</string>
+			<key>few</key>
+			<string>Просрочены %lld задачи, на сегодня ничего нет.</string>
+			<key>many</key>
+			<string>Просрочено %lld задач, на сегодня ничего нет.</string>
+			<key>other</key>
+			<string>Просрочены %lld задачи, на сегодня ничего нет.</string>
+		</dict>
+	</dict>
+	<key>One thing is late and %lld are due today.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Просрочена одна задача, и ещё %lld на сегодня.</string>
+			<key>few</key>
+			<string>Просрочена одна задача, и ещё %lld на сегодня.</string>
+			<key>many</key>
+			<string>Просрочена одна задача, и ещё %lld на сегодня.</string>
+			<key>other</key>
+			<string>Просрочена одна задача, и ещё %lld на сегодня.</string>
+		</dict>
+	</dict>
+	<key>%lld things are late and one is due today.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Просрочена %lld задача, и ещё одна на сегодня.</string>
+			<key>few</key>
+			<string>Просрочены %lld задачи, и ещё одна на сегодня.</string>
+			<key>many</key>
+			<string>Просрочено %lld задач, и ещё одна на сегодня.</string>
+			<key>other</key>
+			<string>Просрочены %lld задачи, и ещё одна на сегодня.</string>
+		</dict>
+	</dict>
+	<key>%lld things are late and %lld are due today.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@late@, и ещё %2$lld на сегодня.</string>
+		<key>late</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Просрочена %lld задача</string>
+			<key>few</key>
+			<string>Просрочены %lld задачи</string>
+			<key>many</key>
+			<string>Просрочено %lld задач</string>
+			<key>other</key>
+			<string>Просрочены %lld задачи</string>
+		</dict>
+	</dict>
+	<key>%lld things to do, none of them done yet.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld задача, ещё не сделана.</string>
+			<key>few</key>
+			<string>%lld задачи, ни одна ещё не сделана.</string>
+			<key>many</key>
+			<string>%lld задач, ни одна ещё не сделана.</string>
+			<key>other</key>
+			<string>%lld задачи, ни одна ещё не сделана.</string>
+		</dict>
+	</dict>
+	<key>All %lld things are done.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Все задачи готовы: %lld.</string>
+			<key>few</key>
+			<string>Все задачи готовы: %lld.</string>
+			<key>many</key>
+			<string>Все задачи готовы: %lld.</string>
+			<key>other</key>
+			<string>Все задачи готовы: %lld.</string>
+		</dict>
+	</dict>
+	<key>One of %lld things is done.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Готова 1 из %lld задачи.</string>
+			<key>few</key>
+			<string>Готова 1 из %lld задач.</string>
+			<key>many</key>
+			<string>Готова 1 из %lld задач.</string>
+			<key>other</key>
+			<string>Готова 1 из %lld задач.</string>
+		</dict>
+	</dict>
+	<key>%lld of %lld things are done.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@done@ из %2$lld.</string>
+		<key>done</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Готова %lld задача</string>
+			<key>few</key>
+			<string>Готовы %lld задачи</string>
+			<key>many</key>
+			<string>Готово %lld задач</string>
+			<key>other</key>
+			<string>Готовы %lld задачи</string>
+		</dict>
+	</dict>
+	<key>%lld are late.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld просрочена.</string>
+			<key>few</key>
+			<string>%lld просрочены.</string>
+			<key>many</key>
+			<string>%lld просрочено.</string>
+			<key>other</key>
+			<string>%lld просрочены.</string>
+		</dict>
+	</dict>
+	<key>Backups are kept encrypted next to your data and open with your password or recovery key. The newest %lld are kept.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Резервные копии хранятся зашифрованными рядом с данными и открываются паролем или ключом восстановления. Хранится %lld последняя.</string>
+			<key>few</key>
+			<string>Резервные копии хранятся зашифрованными рядом с данными и открываются паролем или ключом восстановления. Хранятся %lld последние.</string>
+			<key>many</key>
+			<string>Резервные копии хранятся зашифрованными рядом с данными и открываются паролем или ключом восстановления. Хранится %lld последних.</string>
+			<key>other</key>
+			<string>Резервные копии хранятся зашифрованными рядом с данными и открываются паролем или ключом восстановления. Хранятся %lld последние.</string>
+		</dict>
+	</dict>
+	<key>Backups are JSON exports kept next to your data. The newest %lld are kept.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Резервные копии — это файлы экспорта JSON рядом с данными. Хранится %lld последняя.</string>
+			<key>few</key>
+			<string>Резервные копии — это файлы экспорта JSON рядом с данными. Хранятся %lld последние.</string>
+			<key>many</key>
+			<string>Резервные копии — это файлы экспорта JSON рядом с данными. Хранится %lld последних.</string>
+			<key>other</key>
+			<string>Резервные копии — это файлы экспорта JSON рядом с данными. Хранятся %lld последние.</string>
+		</dict>
+	</dict>
+	<key>%@, %lld due</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$@, %2$#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld задача</string>
+			<key>few</key>
+			<string>%lld задачи</string>
+			<key>many</key>
+			<string>%lld задач</string>
+			<key>other</key>
+			<string>%lld задачи</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

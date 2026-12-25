@@ -30,20 +30,22 @@ extension AppModel {
     /// up to 30 seconds. It's removed even when tidying up fails; that shows as the error.
     func removeConnector(_ connector: ConnectorInfo) async {
         let hub = connectorHub, id = connector.id
-        report(connector, done: "removed", await Task.detached { Result { try hub.remove(id: id) } }.value)
+        report(connector, await Task.detached { Result { try hub.remove(id: id) } }.value)
     }
 
     /// Back to just added: settings, secrets, and what it keeps on this Mac go, and it's off. Off the
     /// main thread, as `removeConnector`.
     func resetConnector(_ connector: ConnectorInfo) async {
         let hub = connectorHub, id = connector.id
-        report(connector, done: "reset", await Task.detached { Result { try hub.reset(id: id) } }.value)
+        report(connector, wasReset: true, await Task.detached { Result { try hub.reset(id: id) } }.value)
     }
 
-    private func report(_ connector: ConnectorInfo, done: String, _ result: Result<String, Error>) {
+    private func report(_ connector: ConnectorInfo, wasReset: Bool = false, _ result: Result<String, Error>) {
         switch result {
         case .success(let untidy) where !untidy.isEmpty:
-            errorMessage = "\(connector.name) was \(done), but it couldn't tidy up outside OpenBoard: \(untidy)"
+            errorMessage = wasReset
+                ? String(localized: "\(connector.name) was reset, but it couldn't tidy up outside OpenBoard: \(untidy)")
+                : String(localized: "\(connector.name) was removed, but it couldn't tidy up outside OpenBoard: \(untidy)")
         case .success:
             break
         case .failure(let error):
@@ -165,7 +167,7 @@ extension AppModel {
         let hub = connectorHub, id = connector.id, action = choice.action
         let result = await Task.detached { Result { try hub.runAction(id: id, action: action, input: nil) } }.value
         switch result {
-        case .success(let answer) where !answer.ok: errorMessage = answer.message
+        case .success(let answer) where !answer.ok: errorMessage = CoreText.localized(run: answer.message, of: connector.name)
         case .success: break
         case .failure(let error): errorMessage = error.userMessage
         }
@@ -202,21 +204,30 @@ extension AppModel {
 }
 
 extension ConnectorInfo {
+    /// Why it needs a look: a question's title in the connector's own words, a failed run, or the core's
+    /// list of what isn't filled in.
+    var attentionText: String {
+        if attention == question?.title { return attention }
+        if attention == lastRun?.error { return CoreText.localized(run: attention, of: name) }
+        return CoreText.localized(attention)
+    }
+
     /// What the row says under the name: running now, why it needs a look, or how the last run went.
     var summary: String {
-        if running { return liveStatus.isEmpty ? "Running…" : liveStatus }
-        if !attention.isEmpty { return attention }
-        guard let run = lastRun else { return enabled || !projects.isEmpty ? "Not run yet" : "Off" }
+        if running { return liveStatus.isEmpty ? String(localized: "Running…") : liveStatus }
+        if !attention.isEmpty { return attentionText }
+        guard let run = lastRun else { return enabled || !projects.isEmpty ? String(localized: "Not run yet") : String(localized: "Off") }
         let when = Date(timeIntervalSince1970: Double(run.endedAt) / 1000).formatted(.relative(presentation: .named))
-        return run.status.isEmpty ? "Ran \(when)" : "\(run.status) · \(when)"
+        return run.status.isEmpty ? String(localized: "Ran \(when)") : "\(run.status) · \(when)"
     }
 
     var modeTitle: String {
         switch mode {
-        case "schedule": every.isEmpty ? "On a schedule" : (every.contains(" ") || every.hasPrefix("@") ? "At \(every)" : "Every \(every)")
-        case "always": "Always running"
-        case "on-change": "When the board changes"
-        default: "When you run it"
+        case "schedule": every.isEmpty ? String(localized: "On a schedule")
+            : every.contains(" ") || every.hasPrefix("@") ? String(localized: "At \(every)") : String(localized: "Every \(every)")
+        case "always": String(localized: "Always running")
+        case "on-change": String(localized: "When the board changes")
+        default: String(localized: "When you run it")
         }
     }
 

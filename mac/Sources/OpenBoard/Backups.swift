@@ -42,7 +42,7 @@ enum Backups {
             backUpAttachments(model: model)
             return true
         } catch {
-            model.errorMessage = "Backup failed: \(error.userMessage)"
+            model.errorMessage = String(localized: "Backup failed: \(error.userMessage)")
             return false
         }
     }
@@ -56,7 +56,7 @@ enum Backups {
                 Result { try store.backUpAttachments(copying: copying) }
             }.value
             if case .failure(let error) = result {
-                model.errorMessage = "Some attachments weren’t backed up: \(error.userMessage)"
+                model.errorMessage = String(localized: "Some attachments weren’t backed up: \(error.userMessage)")
             }
         }
     }

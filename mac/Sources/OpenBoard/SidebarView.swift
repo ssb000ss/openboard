@@ -200,7 +200,7 @@ private struct SpacePage: View {
                 PinnedSection(model: model, project: project)
 
                 if showsPlanning && !modules.isEmpty {
-                    SidebarSection(model: model, id: "modules", title: "Modules") {
+                    SidebarSection(model: model, id: "modules", title: String(localized: "Modules")) {
                         ForEach(modules, id: \.id) { module in
                             SidebarRow(
                                 title: module.name,
@@ -216,7 +216,7 @@ private struct SpacePage: View {
                     }
                 }
                 if !labels.isEmpty {
-                    SidebarSection(model: model, id: "labels", title: "Labels") {
+                    SidebarSection(model: model, id: "labels", title: String(localized: "Labels")) {
                         ForEach(labels, id: \.id) { label in
                             SidebarRow(
                                 title: label.name,

@@ -60,7 +60,7 @@ struct PinnedSection: View {
     var body: some View {
         let items = model.pinnedItems(forProject: project.id)
         if !items.isEmpty {
-            SidebarSection(model: model, id: "pinned", title: "Pinned") {
+            SidebarSection(model: model, id: "pinned", title: String(localized: "Pinned")) {
                 ForEach(items) { item in
                     PinnedRow(model: model, project: project, item: item)
                 }

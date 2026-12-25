@@ -33,7 +33,7 @@ private struct ProjectConnectorGroup: View {
             )) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(connector.name)
-                    Text(isOn ? connector.summary : "Off for this project")
+                    Text(isOn ? connector.summary : String(localized: "Off for this project"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -42,7 +42,7 @@ private struct ProjectConnectorGroup: View {
                 ForEach(connector.projectSettings, id: \.key) { field in
                     ConnectorFieldRow(model: model, connector: connector, field: field, projectID: projectID,
                                       value: chosen?.values.first { $0.key == field.key },
-                                      error: connector.lastRun.flatMap { $0.setting == field.key && !$0.error.isEmpty ? $0.error : nil })
+                                      error: connector.lastRun.flatMap { $0.setting == field.key && !$0.error.isEmpty ? CoreText.localized(run: $0.error, of: connector.name) : nil })
                 }
             }
         } header: {

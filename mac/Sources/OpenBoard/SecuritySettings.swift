@@ -38,10 +38,10 @@ struct SecuritySettings: View {
         }
     }
 
-    private static let covered = """
+    private static let covered = String(localized: """
         Your data, attached files, and backups are encrypted. A file you open from OpenBoard is copied unencrypted \
         until the app locks. What Time Machine or another program saved earlier stays as it was.
-        """
+        """)
 
     @ViewBuilder
     private var protectedSections: some View {
@@ -110,7 +110,7 @@ struct SecuritySettings: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Agents and the openboard command work only while OpenBoard is unlocked.")
                 if let error = gate.agentsError {
-                    Text("They can’t get in now: \(error)").foregroundStyle(.red)
+                    Text("They can’t get in now: \(CoreText.localized(error))").foregroundStyle(.red)
                 }
             }
             .foregroundStyle(.secondary)
@@ -178,25 +178,25 @@ private struct PasswordForm: View {
 
     private var title: String {
         switch purpose {
-        case .turnOn: "Protect Your Data"
-        case .turnOff: "Turn Off Protection"
-        case .change: "Change Password"
+        case .turnOn: String(localized: "Protect Your Data")
+        case .turnOff: String(localized: "Turn Off Protection")
+        case .change: String(localized: "Change Password")
         }
     }
 
     private var action: String {
         switch purpose {
-        case .turnOn: "Turn On"
-        case .turnOff: "Turn Off"
-        case .change: "Change"
+        case .turnOn: String(localized: "Turn On")
+        case .turnOff: String(localized: "Turn Off")
+        case .change: String(localized: "Change")
         }
     }
 
     private var explanation: String {
         switch purpose {
-        case .turnOn: "Next you’ll get a recovery key. Without the password and the recovery key nobody can open your data, not even you."
-        case .turnOff: "Your data, attached files, and backups will be stored unencrypted, and OpenBoard will open without a password."
-        case .change: "The recovery key stays the same."
+        case .turnOn: String(localized: "Next you’ll get a recovery key. Without the password and the recovery key nobody can open your data, not even you.")
+        case .turnOff: String(localized: "Your data, attached files, and backups will be stored unencrypted, and OpenBoard will open without a password.")
+        case .change: String(localized: "The recovery key stays the same.")
         }
     }
 
@@ -207,7 +207,7 @@ private struct PasswordForm: View {
     private func finish() {
         guard isComplete, !isWorking else { return }
         guard purpose == .turnOff || new == repeated else {
-            problem = "The passwords don’t match."
+            problem = String(localized: "The passwords don’t match.")
             return
         }
         problem = nil

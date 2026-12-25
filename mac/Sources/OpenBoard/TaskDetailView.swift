@@ -11,8 +11,14 @@ struct TaskPanel: View {
     @Environment(\.colorScheme) private var systemScheme
 
     enum Tab: String, CaseIterable {
-        case details = "Details"
-        case history = "History"
+        case details, history
+
+        var title: String {
+            switch self {
+            case .details: String(localized: "Details")
+            case .history: String(localized: "History")
+            }
+        }
     }
 
     static let defaultWidth = 330.0
@@ -29,7 +35,7 @@ struct TaskPanel: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
-                GlassTabs(selection: $tab, options: Tab.allCases.map { ($0, $0.rawValue) })
+                GlassTabs(selection: $tab, options: Tab.allCases.map { ($0, $0.title) })
                 Button {
                     model.openInSheet(task)
                 } label: {
@@ -126,7 +132,7 @@ struct TaskDetailView: View {
                         breadcrumb
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             PlainTextField(
-                                placeholder: "Title", text: $draft.title, font: Self.titleFont, wraps: true,
+                                placeholder: String(localized: "Title"), text: $draft.title, font: Self.titleFont, wraps: true,
                                 onSubmit: saveText, onEndEditing: saveText
                             )
                             if isTitleUnsaved { SaveTextButton(action: saveText) }
@@ -137,8 +143,8 @@ struct TaskDetailView: View {
 
                 GlassGroup {
                     VStack(spacing: 0) {
-                        PropertyRow("Status", symbol: "circle.dashed") {
-                            GlassPicker("Status", selection: laneSelection) {
+                        PropertyRow(String(localized: "Status"), symbol: "circle.dashed") {
+                            GlassPicker(String(localized: "Status"), selection: laneSelection) {
                                 ForEach(lanes, id: \.id) { lane in
                                     Label(lane.name, systemImage: lane.status.symbol).tag(lane.id)
                                 }
@@ -148,8 +154,8 @@ struct TaskDetailView: View {
                                 }
                             }
                         }
-                        PropertyRow("Type", symbol: "square.grid.2x2") {
-                            GlassPicker("Type", selection: $draft.kind) {
+                        PropertyRow(String(localized: "Type"), symbol: "square.grid.2x2") {
+                            GlassPicker(String(localized: "Type"), selection: $draft.kind) {
                                 ForEach(TaskKind.all, id: \.self) { kind in
                                     Label(kind.title, systemImage: kind.symbol).tag(kind)
                                 }
@@ -157,28 +163,28 @@ struct TaskDetailView: View {
                                 Label(draft.kind.title, systemImage: draft.kind.symbol)
                             }
                         }
-                        PropertyRow("Priority", symbol: "cellularbars") {
-                            GlassPicker("Priority", selection: $draft.priority) {
+                        PropertyRow(String(localized: "Priority"), symbol: "cellularbars") {
+                            GlassPicker(String(localized: "Priority"), selection: $draft.priority) {
                                 ForEach(Priority.all, id: \.self) { Text($0.title).tag($0) }
                             } current: {
                                 Text(draft.priority.title)
                             }
                         }
-                        PropertyRow("Labels", symbol: "tag", wraps: true) { labelEditor }
-                        PropertyRow("Due date", symbol: "calendar") {
+                        PropertyRow(String(localized: "Labels"), symbol: "tag", wraps: true) { labelEditor }
+                        PropertyRow(String(localized: "Due date"), symbol: "calendar") {
                             GlassDatePicker(day: $draft.dueDate)
                         }
-                        PropertyRow("Module", symbol: "shippingbox", isLast: task.agent.isEmpty) {
+                        PropertyRow(String(localized: "Module"), symbol: "shippingbox", isLast: task.agent.isEmpty) {
                             let modules = model.modules(forProject: task.projectId)
-                            GlassPicker("Module", selection: $draft.moduleId) {
+                            GlassPicker(String(localized: "Module"), selection: $draft.moduleId) {
                                 Text("None").tag(String?.none)
                                 ForEach(modules, id: \.id) { Text($0.name).tag(Optional($0.id)) }
                             } current: {
-                                Text(modules.first { $0.id == draft.moduleId }?.name ?? "None")
+                                Text(modules.first { $0.id == draft.moduleId }?.name ?? String(localized: "None"))
                             }
                         }
                         if !task.agent.isEmpty {
-                            PropertyRow("Agent", symbol: task.agentSession.symbol, isLast: true) { agentControl }
+                            PropertyRow(String(localized: "Agent"), symbol: task.agentSession.symbol, isLast: true) { agentControl }
                         }
                     }
                 }
@@ -218,7 +224,7 @@ struct TaskDetailView: View {
                         // room than 360 pt they keep 150 to 360 pt and the panel scrolls instead.
                         MarkdownEditor(
                             text: $draft.notes,
-                            placeholder: "Add notes…",
+                            placeholder: String(localized: "Add notes…"),
                             minHeight: 150,
                             maxHeight: max(360, notesRoom),
                             onFocusChange: { isFocused in if !isFocused { saveText() } },
@@ -280,7 +286,7 @@ struct TaskDetailView: View {
             .glassMenu()
             .help("Held by \(task.agent). Release it so another agent can claim it.")
         } else {
-            Text(task.agentSession == .idle ? "\(task.agent) · Idle" : task.agent)
+            Text(task.agentSession == .idle ? String(localized: "\(task.agent) · Idle") : task.agent)
                 .foregroundStyle(.secondary)
                 .help("Last held by \(task.agent)")
         }
@@ -442,7 +448,8 @@ private struct ChangeRow: View {
     }
 
     private var title: String {
-        change.field == "created" ? "Created" : change.field.prefix(1).uppercased() + change.field.dropFirst()
+        let name = CoreText.localized(change.field)
+        return name.prefix(1).uppercased() + name.dropFirst()
     }
 
     var body: some View {
@@ -504,18 +511,27 @@ private struct ChangeRow: View {
     private var source: String? {
         let who = change.actor.isEmpty ? nil : change.actor
         let outcome: String? = switch change.outcome {
-        case "applied": "synced"
-        case "older": "not applied: a newer edit won"
-        case "refused": "refused"
-        case "renumbered": "renumbered"
+        case "applied": String(localized: "synced")
+        case "older": String(localized: "not applied: a newer edit won")
+        case "refused": String(localized: "refused")
+        case "renumbered": String(localized: "renumbered")
         default: nil
         }
         let parts = [who, outcome].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
+    /// History keeps the core's English names; the ones that aren't the person's own words are translated.
+    private func shown(_ text: String) -> String {
+        switch change.field {
+        case "commit ID": CommitIDPresentation.short(text)
+        case "type", "priority", "agent", "links": CoreText.localized(text)
+        default: text
+        }
+    }
+
     private func value(_ text: String, isOld: Bool) -> some View {
-        Text(text.isEmpty ? "None" : (change.field == "commit ID" ? CommitIDPresentation.short(text) : text))
+        Text(text.isEmpty ? String(localized: "None") : shown(text))
             .contextMenu {
                 if change.field == "commit ID", !text.isEmpty {
                     Button("Copy Full Commit ID") { CommitIDPresentation.copy(text) }
@@ -574,10 +590,10 @@ private struct LinkRow: View {
 
     private var badge: String {
         switch (link.kind, outgoing) {
-        case (.blocks, true): "Blocks"
-        case (.blocks, false): "Blocked by"
-        case (.relates, _): "Relates to"
-        case (.evidence, _): "Evidence"
+        case (.blocks, true): String(localized: "Blocks")
+        case (.blocks, false): String(localized: "Blocked by")
+        case (.relates, _): String(localized: "Relates to")
+        case (.evidence, _): String(localized: "Evidence")
         }
     }
 
@@ -777,7 +793,7 @@ private struct OutsideLinkChips: View {
                     .glassButton()
                     .controlSize(.small)
                     .disabled(link.url.isEmpty)
-                    .help(link.url.isEmpty ? "Tied by \(link.connector)" : link.url)
+                    .help(link.url.isEmpty ? String(localized: "Tied by \(link.connector)") : link.url)
                     .contextMenu {
                         Button("Copy \(link.outsideId)") {
                             NSPasteboard.general.clearContents()

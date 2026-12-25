@@ -35,7 +35,7 @@ struct TaskCommitFields: View {
     var body: some View {
         VStack(spacing: 0) {
             if let completedAt {
-                PropertyRow("Completed", symbol: "checkmark.circle") {
+                PropertyRow(String(localized: "Completed"), symbol: "checkmark.circle") {
                     Text(CommitIDPresentation.date(Date(timeIntervalSince1970: Double(completedAt) / 1000)))
                         .monospacedDigit()
                 }
@@ -44,7 +44,7 @@ struct TaskCommitFields: View {
                 Button {
                     if let commitID { model.openCommit(projectID: projectID, id: commitID) }
                 } label: {
-                    PropertyRow("Committed", symbol: "", icon: AnyView(
+                    PropertyRow(String(localized: "Committed"), symbol: "", icon: AnyView(
                         Image(systemName: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath.fill")
                             .rotationEffect(.degrees(90))
                             .scaleEffect(x: -1, y: 1)
@@ -55,12 +55,12 @@ struct TaskCommitFields: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(commitDate == nil)
-                .help(commitDate.map { "Open commit — \($0)" } ?? "No commit linked")
+                .help(commitDate.map { String(localized: "Open commit — \($0)") } ?? String(localized: "No commit linked"))
             }
-            PropertyRow("Commit ID", symbol: "", icon: AnyView(CommitGlyph()), isLast: true) {
+            PropertyRow(String(localized: "Commit ID"), symbol: "", icon: AnyView(CommitGlyph()), isLast: true) {
                 HStack(spacing: 8) {
                     PlainTextField(
-                        placeholder: "Add commit…", text: text,
+                        placeholder: String(localized: "Add commit…"), text: text,
                         font: .systemFont(ofSize: NSFont.systemFontSize),
                         displayText: CommitIDPresentation.short(commitID ?? ""),
                         isEditable: isEditing, alignment: .right,
@@ -104,7 +104,7 @@ private struct CommitGlyph: View {
 enum CommitIDPresentation {
     static func date(_ value: Date) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
+        formatter.locale = AppLanguage.isRussian ? .current : Locale(identifier: "en_GB")
         formatter.dateFormat = "dd MMM yyyy HH:mm"
         return formatter.string(from: value)
     }

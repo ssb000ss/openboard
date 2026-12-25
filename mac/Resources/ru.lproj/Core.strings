@@ -1,0 +1,250 @@
+/* What the core says, in Russian. The core speaks English to the command and to agents, so the app translates
+   what it shows (CoreText in Localization.swift). A %@ in a key stands for any text; %1$@ puts it back. */
+
+/* History: names of what changed */
+"created" = "создана";
+"title" = "название";
+"notes" = "заметки";
+"status" = "статус";
+"type" = "тип";
+"priority" = "приоритет";
+"due date" = "срок";
+"commit ID" = "ID коммита";
+"commit date" = "дата коммита";
+"module" = "модуль";
+"cycle" = "цикл";
+"labels" = "метки";
+"archived" = "в архиве";
+"restored" = "возвращена из архива";
+"agent" = "агент";
+"deleted" = "удалена";
+"links" = "связи";
+"attachments" = "вложения";
+"id" = "номер";
+"number" = "номер";
+
+/* History: values */
+"Task" = "Задача";
+"Bug" = "Ошибка";
+"Feature" = "Функция";
+"Improvement" = "Улучшение";
+"Urgent" = "Срочный";
+"High" = "Высокий";
+"Medium" = "Средний";
+"Low" = "Низкий";
+"No priority" = "Без приоритета";
+"%@ · Working" = "%1$@ · работает";
+"%@ · Blocked" = "%1$@ · заблокировано";
+"%@ · Idle" = "%1$@ · простаивает";
+"blocks %@" = "блокирует %1$@";
+"relates %@" = "связана с %1$@";
+"relates to %@" = "связана с %1$@";
+"evidence %@" = "подтверждение %1$@";
+
+/* Colors */
+"Indigo" = "Индиго";
+"Blue" = "Синий";
+"Teal" = "Бирюзовый";
+"Green" = "Зелёный";
+"Yellow" = "Жёлтый";
+"Orange" = "Оранжевый";
+"Red" = "Красный";
+"Pink" = "Розовый";
+"Purple" = "Фиолетовый";
+"Gray" = "Серый";
+"Graphite" = "Графитовый";
+
+/* Tile pictures */
+"Memo" = "Записка";
+"Clipboard" = "Планшет";
+"Pushpin" = "Кнопка";
+"Paperclip" = "Скрепка";
+"Open book" = "Открытая книга";
+"Books" = "Книги";
+"Package" = "Посылка";
+"Bookmark" = "Закладка";
+"Artist palette" = "Палитра";
+"Alarm clock" = "Будильник";
+"Rocket" = "Ракета";
+"Light bulb" = "Лампочка";
+"Wrapped gift" = "Подарок";
+"Glowing star" = "Сияющая звезда";
+"Sparkles" = "Искры";
+"Gem stone" = "Драгоценный камень";
+"Fire" = "Огонь";
+"Seedling" = "Росток";
+"Puzzle piece" = "Деталь пазла";
+"Robot" = "Робот";
+"Hammer and wrench" = "Молоток и ключ";
+"Gear" = "Шестерёнка";
+"Magic wand" = "Волшебная палочка";
+"Wrench" = "Гаечный ключ";
+"Chart increasing" = "Растущий график";
+"High voltage" = "Молния";
+"Beetle" = "Жук";
+"Honeybee" = "Пчела";
+"picture|Bug" = "Гусеница";
+"Lady beetle" = "Божья коровка";
+
+/* What connectors may do */
+"Read projects, work items, and their history" = "Читать проекты, задачи и их историю";
+"Create and change work items" = "Создавать и изменять задачи";
+"Tie work items to items outside OpenBoard" = "Связывать задачи с элементами вне OpenBoard";
+"Create and edit projects, lanes, labels, and modules" = "Создавать и изменять проекты, колонки, метки и модули";
+"Delete work items for good" = "Удалять задачи навсегда";
+"Apply changes from other devices" = "Применять изменения с других устройств";
+"Use the network" = "Пользоваться сетью";
+
+/* Projects, lanes, labels, tasks */
+"Another project already uses the key %@." = "Ключ %1$@ уже занят другим проектом.";
+"A project key is 1 to 5 letters or digits and starts with a letter." = "Ключ проекта — от 1 до 5 букв или цифр, первая — буква.";
+"A label can only be saved with its own project." = "Метку можно сохранить только вместе с её проектом.";
+"A label can only be deleted from its own project." = "Метку можно удалить только из её проекта.";
+"A project has a single backlog." = "В проекте только один бэклог.";
+"A project has one backlog." = "В проекте только один бэклог.";
+"The backlog stays the backlog. Other lanes can be To Do, In Progress, or Done." = "Бэклог остаётся бэклогом. Другие колонки могут означать «К выполнению», «В работе» или «Готово».";
+"The backlog is not on the board." = "Бэклог не входит в колонки доски.";
+"The backlog can't be deleted." = "Бэклог нельзя удалить.";
+"Choose another lane in the same project for its tasks." = "Выберите для задач другую колонку этого же проекта.";
+"%@ cannot be empty." = "Поле «%1$@» не может быть пустым.";
+"Project name" = "Название проекта";
+"Task title" = "Название задачи";
+"Lane name" = "Название колонки";
+"Label name" = "Название метки";
+"Module name" = "Название модуля";
+"Archived projects are not in the sidebar." = "Проектов из архива нет в боковой панели.";
+"A task can only join a module of its own project." = "Задачу можно добавить только в модуль её проекта.";
+"A task can only use labels from its own project." = "Задаче подходят только метки её проекта.";
+"A task can only move to a lane in its own project." = "Задачу можно переместить только в колонку её проекта.";
+"'%@' is not a date in YYYY-MM-DD form." = "«%1$@» — не дата в формате ГГГГ-ММ-ДД.";
+"'%@' is not a #RRGGBB color." = "«%1$@» — не цвет в формате #RRGGBB.";
+"A theme has at most %@ colors." = "В теме может быть не больше цветов, чем %1$@.";
+"%@ is held by %@, not %@." = "Задачу %1$@ держит %2$@, а не %3$@.";
+"No agent holds %@. Claim it first." = "Задачу %1$@ не держит ни один агент.";
+
+/* Links */
+"A target work item is required." = "Выберите задачу, с которой нужна связь.";
+"A work item cannot link to itself." = "Задачу нельзя связать с самой собой.";
+"That link already exists." = "Такая связь уже есть.";
+"That link would create a blocking cycle." = "Из-за этой связи задачи блокировали бы друг друга по кругу.";
+"An 'evidence' link takes a URL or file path, not a work item." = "Подтверждение — это ссылка или путь к файлу, а не задача.";
+
+/* History entries */
+"That lane isn't here any more." = "Этой колонки больше нет.";
+"A '%@' entry has nothing to restore." = "В записи «%1$@» нечего восстанавливать.";
+"This entry kept no copy to bring back." = "В этой записи нет копии, которую можно вернуть.";
+"Its work item isn't here any more." = "Этой задачи больше нет.";
+"Its project isn't here any more." = "Этого проекта больше нет.";
+
+/* Git */
+"Link a local Git repository in Project Settings first." = "Сначала укажите локальный репозиторий Git в настройках проекта.";
+"Git could not be started. Install Git and try again." = "Не удалось запустить Git. Установите Git и попробуйте ещё раз.";
+"Git could not resolve this repository or commit. Check the local repository path and use an unambiguous commit ID." = "Git не нашёл этот репозиторий или коммит. Проверьте путь к репозиторию и укажите однозначный ID коммита.";
+"Git returned invalid text." = "Git вернул неправильный текст.";
+"Choose an absolute local Git repository path." = "Укажите полный путь к локальному репозиторию Git.";
+"Enter at least four hexadecimal characters of a Git commit ID." = "Введите хотя бы четыре шестнадцатеричных символа ID коммита.";
+
+/* Attachments */
+"Source file path cannot be empty." = "Путь к файлу не может быть пустым.";
+"Only regular files can be attached." = "Прикрепить можно только обычные файлы.";
+"Attachment exceeds the %@ MB limit." = "Вложение больше %1$@ МБ.";
+"Attachment filename cannot be empty." = "Имя вложения не может быть пустым.";
+"'%@' is not a valid attachment filename." = "«%1$@» не подходит как имя вложения.";
+"Could not determine the attachment filename." = "Не удалось определить имя вложения.";
+"Attachment path cannot be a symlink." = "Вложение не может быть символической ссылкой.";
+"Attachment path is not a regular file." = "Вложение — не обычный файл.";
+"Attachment destination already exists." = "Такое вложение уже есть.";
+"File attachments are not supported for in-memory stores." = "Хранилище в памяти не поддерживает вложения.";
+
+/* Export and import */
+"This is not an OpenBoard export file." = "Это не файл экспорта OpenBoard.";
+"This is not an OpenBoard export file (%@)." = "Это не файл экспорта OpenBoard (%1$@).";
+"Unknown file format '%@'." = "Неизвестный формат файла «%1$@».";
+"This file was exported by a newer OpenBoard (format version %@)." = "Файл создан более новой версией OpenBoard (версия формата %1$@).";
+"Project '%@' has an invalid theme." = "У проекта «%1$@» неправильная тема.";
+"Lane '%@' belongs to a project that is not in the file." = "Колонка «%1$@» относится к проекту, которого нет в файле.";
+"Label '%@' belongs to a project that is not in the file." = "Метка «%1$@» относится к проекту, которого нет в файле.";
+"Module '%@' belongs to a project that is not in the file." = "Модуль «%1$@» относится к проекту, которого нет в файле.";
+"Task '%@' belongs to a project that is not in the file or the store." = "Задача «%1$@» относится к проекту, которого нет ни в файле, ни в данных.";
+"Turn on protection to write encrypted files." = "Чтобы создавать зашифрованные файлы, включите защиту.";
+"Nothing found with id %@." = "Ничего не найдено с номером %1$@.";
+
+/* Protection */
+"Wrong password." = "Неверный пароль.";
+"Wrong password or recovery key." = "Неверный пароль или ключ восстановления.";
+"The password needs at least %@ characters." = "Минимальная длина пароля — %1$@ символов.";
+"That isn't a recovery key. It has 8 groups of 4 letters and digits." = "Это не ключ восстановления. В нём 8 групп по 4 буквы и цифры.";
+"This recovery key belongs to other data." = "Этот ключ восстановления от других данных.";
+"The key file is missing. Use the recovery key." = "Файл ключа не найден. Используйте ключ восстановления.";
+"The key file is damaged. Use the recovery key." = "Файл ключа повреждён. Используйте ключ восстановления.";
+"The key file was written by a newer OpenBoard." = "Файл ключа создан более новой версией OpenBoard.";
+"Couldn't write the key file: %@" = "Не удалось записать файл ключа: %1$@";
+"Another OpenBoard is changing the password. Try again in a moment." = "Пароль сейчас меняет другой экземпляр OpenBoard. Попробуйте чуть позже.";
+"The file's password asks for too much memory." = "Для пароля этого файла нужно слишком много памяти.";
+"Couldn't derive a key: %@" = "Не удалось получить ключ: %1$@";
+"Couldn't make a key: %@" = "Не удалось создать ключ: %1$@";
+"Couldn't encrypt the key." = "Не удалось зашифровать ключ.";
+"The data file is already encrypted." = "Файл данных уже зашифрован.";
+"The data file is still encrypted." = "Файл данных ещё зашифрован.";
+"This key doesn't open the data file." = "Этот ключ не открывает файл данных.";
+"The data file was replaced while it was being opened. Try again." = "Файл данных заменили, пока он открывался. Попробуйте ещё раз.";
+"No OpenBoard data at %@." = "Нет данных OpenBoard: %1$@.";
+"Something else is using the data file. Close agents and other OpenBoard windows, then try again." = "Файл данных занят. Закройте агентов и другие окна OpenBoard и попробуйте ещё раз.";
+"The copy isn't the same as the data file (%@). Nothing was changed." = "Копия не совпадает с файлом данных (%1$@). Ничего не изменилось.";
+"Another OpenBoard already has this data unlocked." = "Эти данные уже разблокированы в другом экземпляре OpenBoard.";
+"Damaged encrypted files stay as they are: %@, like %@." = "Повреждённые зашифрованные файлы остались как были: %1$@, например %2$@.";
+"Some files are still encrypted: %@" = "Некоторые файлы ещё зашифрованы: %1$@";
+"Some files aren't encrypted yet: %@" = "Некоторые файлы ещё не зашифрованы: %1$@";
+"The file was encrypted by a newer OpenBoard." = "Файл зашифрован более новой версией OpenBoard.";
+"The system's password store didn't answer: %@" = "Связка ключей не ответила: %1$@";
+"The data file was written by a newer OpenBoard (schema %@)." = "Файл данных создан более новой версией OpenBoard (схема %1$@).";
+"OpenBoard is locked. Unlock it in the app, then try again." = "OpenBoard заблокирован. Разблокируйте его в приложении и попробуйте ещё раз.";
+
+/* Connectors */
+"Needs %@." = "Нужно заполнить: %1$@.";
+"No connector.json in %@." = "Нет файла connector.json: %1$@.";
+"%@ has no program for this platform." = "У коннектора «%1$@» нет программы для этой системы.";
+"%@ is missing its program, %@." = "У коннектора «%1$@» нет его программы: %2$@.";
+"%@ can't be empty." = "Поле «%1$@» не может быть пустым.";
+"%@ runs at most every %@." = "«%1$@» запускается не чаще чем раз в %2$@.";
+"%@ couldn't start: %@" = "«%1$@» не запустился: %2$@";
+"It ended with exit code %@." = "Программа завершилась с кодом %1$@.";
+"%@ has nothing to validate." = "У коннектора «%1$@» нечего проверять.";
+"'%@' never comes round" = "«%1$@» никогда не наступит";
+"'%@' is neither a duration like 5m or 1h nor a cron line like \"0 9 * * 1-5\"" = "«%1$@» — не промежуток вроде 5m или 1h и не строка cron вроде \"0 9 * * 1-5\"";
+"'%@' needs five fields: minute, hour, day, month, weekday" = "В «%1$@» нужно пять полей: минута, час, день, месяц, день недели";
+"'%@' is not one of @hourly, @daily, @weekly, @monthly, @yearly" = "«%1$@» — не @hourly, @daily, @weekly, @monthly или @yearly";
+"Connectors run in `openboard connector serve` now, not in the app." = "Сейчас коннекторы запускает `openboard connector serve`, а не приложение.";
+"Connectors already run in another process (the app, or `openboard connector serve`)." = "Коннекторы уже работают в другом процессе (приложение или `openboard connector serve`).";
+"The system's password store refused: %@" = "Связка ключей отказала: %1$@";
+"%@ needs %@ first." = "Сначала заполните в «%1$@»: %2$@.";
+"%@ needs a file or folder" = "«%1$@»: нужен файл или папка";
+"%@ takes %@." = "Поле «%1$@»: нужно указать %2$@.";
+"a number" = "число";
+"on or off" = "on или off";
+"a list of lines" = "список строк";
+"a mapping, like {\"Open\": \"To Do\"}" = "соответствие вида {\"Open\": \"To Do\"}";
+"text" = "текст";
+"a web address starting with https://" = "адрес, который начинается с https://";
+"a full path" = "полный путь";
+"a duration like 30s, 5m, or 1h" = "промежуток вроде 30s, 5m или 1h";
+"%@ doesn't run on a schedule." = "«%1$@» не запускается по расписанию.";
+"%@ has nothing to tidy up when removed." = "Коннектору «%1$@» нечего убирать при удалении.";
+"%@ has no options called '%@'." = "У коннектора «%1$@» нет списка «%2$@».";
+"%@ has no action '%@'." = "У коннектора «%1$@» нет действия «%2$@».";
+"It didn't answer." = "Коннектор не ответил.";
+"Connected." = "Подключено.";
+"Stopped." = "Остановлен.";
+"Took too long and was stopped." = "Работал слишком долго и был остановлен.";
+"It ended without an exit code." = "Программа завершилась без кода.";
+
+/* A damaged export file */
+"Project id %@ appears twice." = "Проект с id %1$@ встречается дважды.";
+"Lane id %@ appears twice." = "Колонка с id %1$@ встречается дважды.";
+"Label id %@ appears twice." = "Метка с id %1$@ встречается дважды.";
+"Task id %@ appears twice." = "Задача с id %1$@ встречается дважды.";
+"Attachment id %@ appears twice." = "Вложение с id %1$@ встречается дважды.";
+"Attachment storage key '%@' appears twice." = "Ключ хранения вложения «%1$@» встречается дважды.";
+"Attachment '%@' has an invalid size (%@ bytes)." = "У вложения «%1$@» неправильный размер (%2$@ байт).";
+"Cycle '%@' belongs to a project that is not in the file." = "Цикл «%1$@» относится к проекту, которого нет в файле.";
+"Cycle name" = "Название цикла";

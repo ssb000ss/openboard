@@ -258,7 +258,7 @@ struct NewTaskField: View {
 
     var body: some View {
         PlainTextField(
-            placeholder: "Task title", text: $title,
+            placeholder: String(localized: "Task title"), text: $title,
             font: .systemFont(ofSize: 13, weight: .medium),
             wraps: true, focusesOnAppear: true,
             onSubmit: {

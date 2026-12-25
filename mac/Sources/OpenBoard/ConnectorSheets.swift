@@ -31,7 +31,7 @@ struct AddConnectorSheet: View {
                     HStack(spacing: 8) {
                         Image(systemName: permission.isNew ? "plus.circle.fill" : "checkmark.circle")
                             .foregroundStyle(permission.isNew ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                        Text(permission.means)
+                        Text(CoreText.localized(permission.means))
                         if permission.isNew && proposal.installedVersion != nil {
                             Text("New")
                                 .font(.caption.weight(.semibold))
@@ -56,9 +56,9 @@ struct AddConnectorSheet: View {
     }
 
     private var byline: String {
-        var parts = ["Version \(proposal.version)"]
-        if let installed = proposal.installedVersion { parts[0] = "Version \(installed) → \(proposal.version)" }
-        if !proposal.author.isEmpty { parts.append("by \(proposal.author)") }
+        var parts = [String(localized: "Version \(proposal.version)")]
+        if let installed = proposal.installedVersion { parts[0] = String(localized: "Version \(installed) → \(proposal.version)") }
+        if !proposal.author.isEmpty { parts.append(String(localized: "by \(proposal.author)")) }
         return parts.joined(separator: " ")
     }
 }
@@ -74,15 +74,15 @@ struct EveryPicker: View {
 
     private static let custom = "custom"
     private static let paces: [(String, UInt64, String)] = [
-        ("1m", 60, "Every minute"), ("5m", 300, "Every 5 minutes"), ("15m", 900, "Every 15 minutes"),
-        ("30m", 1800, "Every 30 minutes"), ("1h", 3600, "Every hour"), ("6h", 21_600, "Every 6 hours"),
-        ("1d", 86_400, "Every day"),
+        ("1m", 60, String(localized: "Every minute")), ("5m", 300, String(localized: "Every 5 minutes")), ("15m", 900, String(localized: "Every 15 minutes")),
+        ("30m", 1800, String(localized: "Every 30 minutes")), ("1h", 3600, String(localized: "Every hour")), ("6h", 21_600, String(localized: "Every 6 hours")),
+        ("1d", 86_400, String(localized: "Every day")),
     ]
 
     private var choices: [(String, String)] {
         var choices = Self.paces.filter { $0.1 >= connector.fastestSeconds }.map { ($0.0, $0.2) }
         if !choices.contains(where: { $0.0 == connector.fastest }), !connector.fastest.isEmpty {
-            choices.insert((connector.fastest, "As often as it allows (\(connector.fastest))"), at: 0)
+            choices.insert((connector.fastest, String(localized: "As often as it allows (\(connector.fastest))")), at: 0)
         }
         return choices
     }
@@ -156,7 +156,7 @@ struct EveryPicker: View {
 
     static func when(_ millis: Int64) -> String {
         let date = Date(timeIntervalSince1970: Double(millis) / 1000)
-        if date.timeIntervalSinceNow < 60 { return "now" }
+        if date.timeIntervalSinceNow < 60 { return String(localized: "now") }
         return date.formatted(.relative(presentation: .named)) + ", " + date.formatted(date: .abbreviated, time: .shortened)
     }
 }
@@ -169,7 +169,7 @@ struct ConnectorLogSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                Text(text.isEmpty ? "Nothing logged yet." : text)
+                Text(text.isEmpty ? String(localized: "Nothing logged yet.") : text)
                     .font(.system(.caption, design: .monospaced))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -191,7 +191,7 @@ private struct HomeProjectChip: View {
         } label: {
             HStack(spacing: 7) {
                 if let project { ProjectBadge(project: project, size: 20) }
-                Text(project?.name ?? "All projects").fontWeight(isSelected ? .semibold : .medium).lineLimit(1)
+                Text(project?.name ?? String(localized: "All projects")).fontWeight(isSelected ? .semibold : .medium).lineLimit(1)
                 Text("\(open.count)").monospacedDigit().opacity(0.7)
                 if late > 0, project != nil {
                     Text("\(late) late").foregroundStyle(isSelected ? .white : .red)
@@ -240,10 +240,10 @@ struct HomeQuickAdd: View {
 
         var title: String {
             switch self {
-            case .none: "No date"
-            case .today: "Today"
-            case .tomorrow: "Tomorrow"
-            case .nextWeek: "In a week"
+            case .none: String(localized: "No date")
+            case .today: String(localized: "Today")
+            case .tomorrow: String(localized: "Tomorrow")
+            case .nextWeek: String(localized: "In a week")
             }
         }
 

@@ -218,7 +218,7 @@ struct TaskMarks: View {
             Image(systemName: task.kind.symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(task.kind.color).help(task.kind.title)
         }
         if task.priority == .urgent || task.priority == .high {
-            PriorityIcon(priority: task.priority).font(.system(size: 12)).help("\(task.priority.title) priority")
+            PriorityIcon(priority: task.priority).font(.system(size: 12)).help(task.priority.phrase)
         }
         if model.blockedTaskIDs.contains(task.id) {
             Image(systemName: "nosign").font(.system(size: 12, weight: .semibold)).foregroundStyle(.red).help("Blocked by another work item")

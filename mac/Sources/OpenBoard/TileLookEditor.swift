@@ -43,13 +43,13 @@ struct TileLookEditor: View {
                 ForEach(TaskKind.all, id: \.self) { typeButton($0, look: look, tones: tones) }
             }
             if TilePictures.isAvailable {
-                choice("On the tiles", stored.$art, TileArtStyle.allCases) { $0.title }
+                choice(String(localized: "On the tiles"), stored.$art, TileArtStyle.allCases) { $0.title }
                 Group {
-                    if look.art == .pictures { pictureGrid } else { hint("Each type has its own shape, turned a little differently from one item to the next.") }
+                    if look.art == .pictures { pictureGrid } else { hint(String(localized: "Each type has its own shape, turned a little differently from one item to the next.")) }
                 }
                 .frame(height: Self.artHeight, alignment: .top)
             }
-            choice("Color by", stored.$coloring, TileColoring.allCases) { $0.title }
+            choice(String(localized: "Color by"), stored.$coloring, TileColoring.allCases) { $0.title }
             Group {
                 switch look.coloring {
                 case .type:
@@ -57,19 +57,19 @@ struct TileLookEditor: View {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
                             ForEach(TileColors.sets, id: \.name) { set in colorSet(set.name, set.colors) }
                         }
-                        ColorBars(title: "Color of \(kind.title.lowercased())s", color: Binding(get: { stored.colors[kind] }, set: { stored.colors[kind] = $0 }))
+                        ColorBars(title: String(localized: "Color of \(kind.plural)"), color: Binding(get: { stored.colors[kind] }, set: { stored.colors[kind] = $0 }))
                     }
                 case .single:
                     VStack(alignment: .leading, spacing: 12) {
-                        ColorBars(title: "Color of every tile", color: Binding(
+                        ColorBars(title: String(localized: "Color of every tile"), color: Binding(
                             get: { HSB(hex: stored.single) ?? HSB(Palette.color(project.color)) },
                             set: { stored.single = $0.hex }
                         ))
                         Button("Use Each Project's Own Color") { stored.single = "" }.controlSize(.small).disabled(stored.single.isEmpty)
                     }
                 case .module:
-                    hint(modules.isEmpty ? "This project has no modules, so its tiles keep the colors of their type."
-                         : "Every module has a shade near the project's color.")
+                    hint(modules.isEmpty ? String(localized: "This project has no modules, so its tiles keep the colors of their type.")
+                         : String(localized: "Every module has a shade near the project's color."))
                 }
             }
             .frame(height: Self.colorHeight, alignment: .top)
@@ -99,15 +99,15 @@ struct TileLookEditor: View {
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
-        .help("Change how \(item.title.lowercased())s look")
-        .accessibilityLabel("Change how \(item.title.lowercased())s look")
+        .help("Change how \(item.plural) look")
+        .accessibilityLabel("Change how \(item.plural) look")
         .accessibilityAddTraits(kind == item ? .isSelected : [])
     }
 
     /// Every picture, with the ones of the chosen type marked.
     private var pictureGrid: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("Pictures of \(kind.title.lowercased())s. Choose one, or several that take turns.").font(.system(size: 12)).foregroundStyle(.secondary)
+            Text("Pictures of \(kind.plural). Choose one, or several that take turns.").font(.system(size: 12)).foregroundStyle(.secondary)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 10), spacing: 2) {
                 ForEach(TilePictures.all, id: \.self) { name in
                     let isChosen = stored.pictures[kind].contains(name)
@@ -198,11 +198,11 @@ private struct ColorBars: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             Text(title).font(.system(size: 12)).foregroundStyle(.secondary)
-            bar("Hue", value: color.hue, knob: HSB(hue: color.hue, saturation: 0.85, brightness: 0.96).color,
+            bar(String(localized: "Hue"), value: color.hue, knob: HSB(hue: color.hue, saturation: 0.85, brightness: 0.96).color,
                 colors: stride(from: 0, through: 1, by: 0.125).map { HSB(hue: $0, saturation: 0.8, brightness: 0.95).color }) {
                 color = HSB(hue: min($0, 0.999), saturation: color.saturation, brightness: color.brightness)
             }
-            bar("Shade", value: Self.position(color), knob: color.color,
+            bar(String(localized: "Shade"), value: Self.position(color), knob: color.color,
                 colors: stride(from: 0, through: 1, by: 0.25).map { Self.shade(color.hue, $0).color }) { color = Self.shade(color.hue, $0) }
         }
     }

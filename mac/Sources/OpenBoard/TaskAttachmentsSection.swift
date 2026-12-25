@@ -127,7 +127,7 @@ private struct AttachmentRow: View {
         let sizeText = ByteCountFormatter.string(fromByteCount: attachment.sizeBytes, countStyle: .file)
         let unavailableHelp: String = switch location {
         case .available: ""
-        case .missing: "The file is missing from the attachments folder."
+        case .missing: String(localized: "The file is missing from the attachments folder.")
         case .unavailable(let message): message
         }
 
@@ -153,7 +153,7 @@ private struct AttachmentRow: View {
             }
             .buttonStyle(.plain)
             .disabled(!isAvailable)
-            .help(isAvailable ? "Open \(attachment.filename)" : unavailableHelp)
+            .help(isAvailable ? String(localized: "Open \(attachment.filename)") : unavailableHelp)
 
             HStack(spacing: 4) {
                 Button {
@@ -165,7 +165,7 @@ private struct AttachmentRow: View {
                 .glassButton(circle: true)
                 .controlSize(.mini)
                 .disabled(!isAvailable)
-                .help(isAvailable ? "Open \(attachment.filename)" : unavailableHelp)
+                .help(isAvailable ? String(localized: "Open \(attachment.filename)") : unavailableHelp)
                 .accessibilityLabel("Open \(attachment.filename)")
 
                 Button {
@@ -177,7 +177,7 @@ private struct AttachmentRow: View {
                 .glassButton(circle: true)
                 .controlSize(.mini)
                 .disabled(!isAvailable)
-                .help(isAvailable ? "Show in Finder" : unavailableHelp)
+                .help(isAvailable ? String(localized: "Show in Finder") : unavailableHelp)
                 .accessibilityLabel("Show \(attachment.filename) in Finder")
 
                 Button {

@@ -3,14 +3,14 @@ import SwiftUI
 extension SettingsTab {
     var title: String {
         switch self {
-        case .general: "General"
-        case .appearance: "Appearance"
-        case .sidebar: "Sidebar"
-        case .board: "Board"
-        case .data: "Data"
-        case .security: "Security"
-        case .connectors: "Connectors"
-        case .icon: "Icon"
+        case .general: String(localized: "General")
+        case .appearance: String(localized: "Appearance")
+        case .sidebar: String(localized: "Sidebar")
+        case .board: String(localized: "Board")
+        case .data: String(localized: "Data")
+        case .security: String(localized: "Security")
+        case .connectors: String(localized: "Connectors")
+        case .icon: String(localized: "Icon")
         }
     }
 
@@ -71,9 +71,9 @@ struct SettingEntry: Identifiable {
 }
 
 extension SettingEntry {
-    static let pageFrameSection = "Page frame"
-    static let showOnCardsSection = "Show on cards"
-    static let appIconSection = "App icon"
+    static let pageFrameSection = String(localized: "Page frame")
+    static let showOnCardsSection = String(localized: "Show on cards")
+    static let appIconSection = String(localized: "App icon")
 
     private static func options<Option: CaseIterable>(_ type: Option.Type, _ title: (Option) -> String) -> String {
         type.allCases.map(title).joined(separator: " ")
@@ -81,131 +81,135 @@ extension SettingEntry {
 
     // General
     static let launchPage = SettingEntry(
-        id: SettingKey.launchPage, pane: .general, title: "Open at launch",
-        keywords: "start startup open " + options(LaunchPage.self, \.title))
+        id: SettingKey.launchPage, pane: .general, title: String(localized: "Open at launch"),
+        keywords: String(localized: "start startup open") + " " + options(LaunchPage.self, \.title))
     static let newTaskPosition = SettingEntry(
-        id: SettingKey.newTaskPosition, pane: .general, title: "Add new tasks to the",
-        keywords: "new work item task position order " + options(NewTaskPosition.self, \.title))
+        id: SettingKey.newTaskPosition, pane: .general, title: String(localized: "Add new tasks to the"),
+        keywords: String(localized: "new work item task position order") + " " + options(NewTaskPosition.self, \.title))
     static let commitDestination = SettingEntry(
-        id: SettingKey.commitDestination, pane: .general, title: "Open commits in",
-        keywords: "git repository github gitnav viewer")
+        id: SettingKey.commitDestination, pane: .general, title: String(localized: "Open commits in"),
+        keywords: String(localized: "git repository github gitnav viewer"))
     static let confirmDeletes = SettingEntry(
-        id: SettingKey.confirmDeletes, pane: .general, title: "Ask before deleting tasks",
-        keywords: "confirm delete warning alert")
+        id: SettingKey.confirmDeletes, pane: .general, title: String(localized: "Ask before deleting tasks"),
+        keywords: String(localized: "confirm delete warning alert"))
+
+    static let language = SettingEntry(
+        id: "language", pane: .general, title: String(localized: "Language"),
+        keywords: String(localized: "translation locale english russian русский язык"))
 
     // Appearance
     static let appearance = SettingEntry(
-        id: SettingKey.appearance, pane: .appearance, title: "Theme",
-        keywords: "appearance mode dark light night system")
+        id: SettingKey.appearance, pane: .appearance, title: String(localized: "Theme"),
+        keywords: String(localized: "appearance mode dark light night system"))
     static let accent = SettingEntry(
-        id: SettingKey.accent, pane: .appearance, title: "Accent color",
-        keywords: "colour tint highlight " + options(AccentChoice.self, \.title))
+        id: SettingKey.accent, pane: .appearance, title: String(localized: "Accent color"),
+        keywords: String(localized: "colour tint highlight") + " " + options(AccentChoice.self, \.title))
     static let interfaceStyle = SettingEntry(
-        id: SettingKey.interfaceStyle, pane: .appearance, title: "Interface style",
-        keywords: "buttons panels glass solid transparent " + options(SurfaceStyle.self, \.title))
+        id: SettingKey.interfaceStyle, pane: .appearance, title: String(localized: "Interface style"),
+        keywords: String(localized: "buttons panels glass solid transparent") + " " + options(SurfaceStyle.self, \.title))
     static let homeStyle = SettingEntry(
-        id: SettingKey.homeStyle, pane: .appearance, title: "Home page",
-        keywords: "start overview dashboard today layout " + options(HomeStyle.self, \.title))
+        id: SettingKey.homeStyle, pane: .appearance, title: String(localized: "Home page"),
+        keywords: String(localized: "start overview dashboard today layout") + " " + options(HomeStyle.self, \.title))
     static let overviewStyle = SettingEntry(
-        id: SettingKey.overviewStyle, pane: .appearance, title: "Project overview",
-        keywords: "progress timeline modules layout " + options(OverviewStyle.self, \.title))
+        id: SettingKey.overviewStyle, pane: .appearance, title: String(localized: "Project overview"),
+        keywords: String(localized: "progress timeline modules layout") + " " + options(OverviewStyle.self, \.title))
     static let homeShape = SettingEntry(
-        id: SettingKey.homeShape, pane: .appearance, title: "Shapes on Home and Overview",
-        keywords: "corners round curved full bleed " + options(HomeShape.self, \.title))
+        id: SettingKey.homeShape, pane: .appearance, title: String(localized: "Shapes on Home and Overview"),
+        keywords: String(localized: "corners round curved full bleed") + " " + options(HomeShape.self, \.title))
     static let density = SettingEntry(
-        id: SettingKey.density, pane: .appearance, title: "Card density",
-        keywords: "spacing size " + options(CardDensity.self, \.title))
+        id: SettingKey.density, pane: .appearance, title: String(localized: "Card density"),
+        keywords: String(localized: "spacing size") + " " + options(CardDensity.self, \.title))
     static let pageFrame = SettingEntry(
-        id: SettingKey.pageFrame, pane: .appearance, title: "Frame around the page", section: pageFrameSection,
-        keywords: "border inset window show hide")
+        id: SettingKey.pageFrame, pane: .appearance, title: String(localized: "Frame around the page"), section: pageFrameSection,
+        keywords: String(localized: "border inset window show hide"))
     static let pageFrameWidth = SettingEntry(
-        id: SettingKey.pageFrameWidth, pane: .appearance, title: "Frame width", section: pageFrameSection,
-        keywords: "border margin inset size")
+        id: SettingKey.pageFrameWidth, pane: .appearance, title: String(localized: "Frame width"), section: pageFrameSection,
+        keywords: String(localized: "border margin inset size"))
     static let pageCornerRadius = SettingEntry(
-        id: SettingKey.pageCornerRadius, pane: .appearance, title: "Page corners", section: pageFrameSection,
-        keywords: "corner radius rounded round")
+        id: SettingKey.pageCornerRadius, pane: .appearance, title: String(localized: "Page corners"), section: pageFrameSection,
+        keywords: String(localized: "corner radius rounded round"))
     static let pageFrameInFullScreen = SettingEntry(
-        id: SettingKey.pageFrameInFullScreen, pane: .appearance, title: "In full screen", section: pageFrameSection,
-        keywords: "fullscreen " + options(FullScreenFrame.self, \.title))
+        id: SettingKey.pageFrameInFullScreen, pane: .appearance, title: String(localized: "In full screen"), section: pageFrameSection,
+        keywords: String(localized: "fullscreen") + " " + options(FullScreenFrame.self, \.title))
 
     // Sidebar
     static let sidebarAutoHides = SettingEntry(
-        id: SettingKey.sidebarAutoHides, pane: .sidebar, title: "Show the hidden sidebar when pointing at the left edge",
-        keywords: "peek hover auto hide reveal mouse")
+        id: SettingKey.sidebarAutoHides, pane: .sidebar, title: String(localized: "Show the hidden sidebar when pointing at the left edge"),
+        keywords: String(localized: "peek hover auto hide reveal mouse"))
     static let themeTint = SettingEntry(
-        id: SettingKey.themeTint, pane: .sidebar, title: "Project theme",
-        keywords: "color colour tint gradient " + options(ThemeTint.self, \.title))
+        id: SettingKey.themeTint, pane: .sidebar, title: String(localized: "Project theme"),
+        keywords: String(localized: "color colour tint gradient") + " " + options(ThemeTint.self, \.title))
     static let swipeBetweenProjects = SettingEntry(
-        id: SettingKey.swipeBetweenProjects, pane: .sidebar, title: "Switch projects with a two-finger swipe or the mouse's back and forward buttons",
-        keywords: "trackpad gesture space mouse button back forward")
+        id: SettingKey.swipeBetweenProjects, pane: .sidebar, title: String(localized: "Switch projects with a two-finger swipe or the mouse's back and forward buttons"),
+        keywords: String(localized: "trackpad gesture space mouse button back forward"))
     static let sidebarShowsPlanning = SettingEntry(
-        id: SettingKey.sidebarShowsPlanning, pane: .sidebar, title: "Show modules and labels",
-        keywords: "planning hide")
+        id: SettingKey.sidebarShowsPlanning, pane: .sidebar, title: String(localized: "Show modules and labels"),
+        keywords: String(localized: "planning hide"))
 
     // Board
     static let cardStyle = SettingEntry(
-        id: SettingKey.cardStyle, pane: .board, title: "Cards",
-        keywords: "card style glass solid transparent " + options(SurfaceStyle.self, \.title))
+        id: SettingKey.cardStyle, pane: .board, title: String(localized: "Cards"),
+        keywords: String(localized: "card style glass solid transparent") + " " + options(SurfaceStyle.self, \.title))
     static let showTaskID = SettingEntry(
-        id: SettingKey.showTaskID, pane: .board, title: "Type and ID", section: showOnCardsSection,
-        keywords: "card identifier kind")
+        id: SettingKey.showTaskID, pane: .board, title: String(localized: "Type and ID"), section: showOnCardsSection,
+        keywords: String(localized: "card identifier kind"))
     static let showPriority = SettingEntry(
-        id: SettingKey.showPriority, pane: .board, title: "Priority", section: showOnCardsSection, keywords: "card")
+        id: SettingKey.showPriority, pane: .board, title: String(localized: "Priority"), section: showOnCardsSection, keywords: String(localized: "card"))
     static let showLabels = SettingEntry(
-        id: SettingKey.showLabels, pane: .board, title: "Labels", section: showOnCardsSection, keywords: "card tags")
+        id: SettingKey.showLabels, pane: .board, title: String(localized: "Labels"), section: showOnCardsSection, keywords: String(localized: "card tags"))
     static let showDueDate = SettingEntry(
-        id: SettingKey.showDueDate, pane: .board, title: "Due date", section: showOnCardsSection,
-        keywords: "card deadline")
+        id: SettingKey.showDueDate, pane: .board, title: String(localized: "Due date"), section: showOnCardsSection,
+        keywords: String(localized: "card deadline"))
     static let showModule = SettingEntry(
-        id: SettingKey.showModule, pane: .board, title: "Module", section: showOnCardsSection, keywords: "card")
+        id: SettingKey.showModule, pane: .board, title: String(localized: "Module"), section: showOnCardsSection, keywords: String(localized: "card"))
     static let showBacklogColumn = SettingEntry(
-        id: SettingKey.showBacklogColumn, pane: .board, title: "Show the Backlog as the first Kanban column",
-        keywords: "lane hide")
+        id: SettingKey.showBacklogColumn, pane: .board, title: String(localized: "Show the Backlog as the first Kanban column"),
+        keywords: String(localized: "lane hide"))
     static let doneWindow = SettingEntry(
-        id: SettingKey.doneWindow, pane: .board, title: "Done lanes show",
-        keywords: "finished completed hide old " + options(DoneWindow.self, \.title))
+        id: SettingKey.doneWindow, pane: .board, title: String(localized: "Done lanes show"),
+        keywords: String(localized: "finished completed hide old") + " " + options(DoneWindow.self, \.title))
     static let swimlanes = SettingEntry(
-        id: SettingKey.swimlanes, pane: .board, title: "Swimlanes",
-        keywords: "group row kanban " + options(SwimlaneGroup.self, \.title))
+        id: SettingKey.swimlanes, pane: .board, title: String(localized: "Swimlanes"),
+        keywords: String(localized: "group row kanban") + " " + options(SwimlaneGroup.self, \.title))
 
     // Data
     static let dataFile = SettingEntry(
-        id: "dataFile", pane: .data, title: "Data file",
-        keywords: "location path folder sqlite database storage show in finder")
+        id: "dataFile", pane: .data, title: String(localized: "Data file"),
+        keywords: String(localized: "location path folder sqlite database storage show in finder"))
     static let automaticBackups = SettingEntry(
-        id: SettingKey.automaticBackups, pane: .data, title: "Back up automatically every day",
-        keywords: "backup daily")
+        id: SettingKey.automaticBackups, pane: .data, title: String(localized: "Back up automatically every day"),
+        keywords: String(localized: "backup daily"))
     static let backUpAttachments = SettingEntry(
-        id: SettingKey.backUpAttachments, pane: .data, title: "Include attachments in backups",
-        keywords: "attached files images copy restore")
+        id: SettingKey.backUpAttachments, pane: .data, title: String(localized: "Include attachments in backups"),
+        keywords: String(localized: "attached files images copy restore"))
     static let lastBackup = SettingEntry(
-        id: SettingKey.lastBackupAt, pane: .data, title: "Last backup",
-        keywords: "back up now backups show restore")
+        id: SettingKey.lastBackupAt, pane: .data, title: String(localized: "Last backup"),
+        keywords: String(localized: "back up now backups show restore"))
     static let transfer = SettingEntry(
-        id: "transfer", pane: .data, title: "Import and export",
-        keywords: "json move copy another mac migrate")
+        id: "transfer", pane: .data, title: String(localized: "Import and export"),
+        keywords: String(localized: "json move copy another mac migrate"))
 
     // Security
     static let protection = SettingEntry(
-        id: "protection", pane: .security, title: "Protect with a password",
-        keywords: "encrypt encryption lock security recovery key change turn off")
+        id: "protection", pane: .security, title: String(localized: "Protect with a password"),
+        keywords: String(localized: "encrypt encryption lock security recovery key change turn off"))
     static let unlockWithTouchID = SettingEntry(
-        id: SettingKey.unlockWithTouchID, pane: .security, title: "Unlock with Touch ID",
-        keywords: "fingerprint biometrics")
+        id: SettingKey.unlockWithTouchID, pane: .security, title: String(localized: "Unlock with Touch ID"),
+        keywords: String(localized: "fingerprint biometrics"))
     static let autoLock = SettingEntry(
-        id: SettingKey.autoLock, pane: .security, title: "Lock when the Mac isn’t used",
-        keywords: "auto idle timeout minutes " + options(AutoLock.self, \.title))
+        id: SettingKey.autoLock, pane: .security, title: String(localized: "Lock when the Mac isn’t used"),
+        keywords: String(localized: "auto idle timeout minutes") + " " + options(AutoLock.self, \.title))
     static let lockOnSleep = SettingEntry(
-        id: SettingKey.lockOnSleep, pane: .security, title: "Lock when the Mac goes to sleep",
-        keywords: "auto lid close")
+        id: SettingKey.lockOnSleep, pane: .security, title: String(localized: "Lock when the Mac goes to sleep"),
+        keywords: String(localized: "auto lid close"))
 
     // Icon
     static let appIconLook = SettingEntry(
-        id: SettingKey.appIconLook, pane: .icon, title: "Look", section: appIconSection,
-        keywords: "dock icon " + options(AppIconLook.self, \.title))
+        id: SettingKey.appIconLook, pane: .icon, title: String(localized: "Look"), section: appIconSection,
+        keywords: String(localized: "dock icon") + " " + options(AppIconLook.self, \.title))
     static let appIcon = SettingEntry(
-        id: SettingKey.appIcon, pane: .icon, title: "App icon", section: appIconSection,
-        keywords: "dock style " + options(AppIconStyle.self, \.title))
+        id: SettingKey.appIcon, pane: .icon, title: String(localized: "App icon"), section: appIconSection,
+        keywords: String(localized: "dock style") + " " + options(AppIconStyle.self, \.title))
 
     /// Every pane, every control, then the installed connectors' settings, in window order.
     static var all: [SettingEntry] { fixed + connectorEntries }
@@ -218,9 +222,9 @@ extension SettingEntry {
     static func connectorID(_ connector: String, _ key: String) -> String { "connector.\(connector).\(key)" }
 
     private static let fixed: [SettingEntry] = SettingsTab.allCases.map { pane in
-        SettingEntry(id: paneID(pane), pane: pane, title: "\(pane.title) Settings", keywords: "preferences")
+        SettingEntry(id: paneID(pane), pane: pane, title: String(localized: "\(pane.title) Settings"), keywords: String(localized: "preferences"))
     } + [
-        launchPage, newTaskPosition, commitDestination, confirmDeletes,
+        language, launchPage, newTaskPosition, commitDestination, confirmDeletes,
         appearance, accent, interfaceStyle, homeStyle, overviewStyle, homeShape, density, pageFrame, pageFrameWidth, pageCornerRadius, pageFrameInFullScreen,
         sidebarAutoHides, themeTint, swipeBetweenProjects, sidebarShowsPlanning,
         cardStyle, showTaskID, showPriority, showLabels, showDueDate, showModule, showBacklogColumn, swimlanes, doneWindow,

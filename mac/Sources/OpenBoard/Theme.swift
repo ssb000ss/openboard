@@ -5,6 +5,11 @@ import SwiftUI
 enum Palette {
     static let tokens = ["indigo", "blue", "teal", "green", "yellow", "orange", "red", "pink", "purple", "gray"]
 
+    /// What a color is called, for its tooltip.
+    static func title(_ token: String) -> String {
+        CoreText.localized(token.prefix(1).uppercased() + token.dropFirst())
+    }
+
     static func color(_ token: String) -> Color {
         switch token {
         case "indigo": .indigo
@@ -97,10 +102,20 @@ extension TaskKind {
 
     var title: String {
         switch self {
-        case .task: "Task"
-        case .feature: "Feature"
-        case .improvement: "Improvement"
-        case .bug: "Bug"
+        case .task: String(localized: "Task")
+        case .feature: String(localized: "Feature")
+        case .improvement: String(localized: "Improvement")
+        case .bug: String(localized: "Bug")
+        }
+    }
+
+    /// More than one of them, inside a sentence: "bugs".
+    var plural: String {
+        switch self {
+        case .task: String(localized: "tasks")
+        case .feature: String(localized: "features")
+        case .improvement: String(localized: "improvements")
+        case .bug: String(localized: "bugs")
         }
     }
 
@@ -145,10 +160,10 @@ extension AgentSession {
 
     var title: String {
         switch self {
-        case .none: "None"
-        case .working: "Working"
-        case .blocked: "Blocked"
-        case .idle: "Idle"
+        case .none: String(localized: "None")
+        case .working: String(localized: "Working")
+        case .blocked: String(localized: "Blocked")
+        case .idle: String(localized: "Idle")
         }
     }
 
@@ -180,11 +195,22 @@ extension Priority {
 
     var title: String {
         switch self {
-        case .urgent: "Urgent"
-        case .high: "High"
-        case .medium: "Medium"
-        case .low: "Low"
-        case .noPriority: "No priority"
+        case .urgent: String(localized: "Urgent")
+        case .high: String(localized: "High")
+        case .medium: String(localized: "Medium")
+        case .low: String(localized: "Low")
+        case .noPriority: String(localized: "No priority")
+        }
+    }
+
+    /// The title with its noun, where nothing around it says what "High" is about.
+    var phrase: String {
+        switch self {
+        case .urgent: String(localized: "Urgent priority")
+        case .high: String(localized: "High priority")
+        case .medium: String(localized: "Medium priority")
+        case .low: String(localized: "Low priority")
+        case .noPriority: title
         }
     }
 }
@@ -406,7 +432,7 @@ struct GlassDatePicker: View {
             isPicking = true
         } label: {
             HStack(spacing: 5) {
-                Text(day.map(Day.label(for:)) ?? "None")
+                Text(day.map(Day.label(for:)) ?? String(localized: "None"))
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 8, weight: .bold))
                     .foregroundStyle(.secondary)

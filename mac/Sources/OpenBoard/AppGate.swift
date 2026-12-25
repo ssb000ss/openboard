@@ -76,11 +76,11 @@ final class AppGate {
 
     /// Asks for a finger. Quietly does nothing when the person cancels or chooses the password.
     func unlockWithTouchID() async throws {
-        guard !isBusy, canUseTouchID, try await Self.confirmWithTouchID("unlock your data") else { return }
+        guard !isBusy, canUseTouchID, try await Self.confirmWithTouchID(String(localized: "unlock your data")) else { return }
         let core = core
         try await open {
             guard let store = try core.unlockRemembered() else {
-                throw CoreError.InvalidInput(message: "Touch ID needs your password once more. That happens after an update.")
+                throw CoreError.InvalidInput(message: String(localized: "Touch ID needs your password once more. That happens after an update."))
             }
             return store
         }
@@ -117,7 +117,7 @@ final class AppGate {
                 do {
                     try core.cleanUp()
                 } catch {
-                    lockError = "Something left from the last run couldn’t be removed: \(error.userMessage)"
+                    lockError = String(localized: "Something left from the last run couldn’t be removed: \(error.userMessage)")
                 }
                 state = .locked
                 refreshTouchID()
@@ -139,10 +139,10 @@ final class AppGate {
         state = .ready(model)
         refreshCopies()
         keepOpenedFilesOutOfBackups()
-        if let problem = core.takeFilesError() { model.errorMessage = problem }
+        if let problem = core.takeFilesError() { model.errorMessage = CoreText.localized(problem) }
         if isProtected, newProtection == nil, !warnedAboutRecoveryKey, defaults.bool(forKey: SettingKey.recoveryKeyUnsaved) {
             warnedAboutRecoveryKey = true
-            model.errorMessage = "OpenBoard closed before you saved your recovery key. To get a new one, turn protection off and on again in Settings › Security."
+            model.errorMessage = String(localized: "OpenBoard closed before you saved your recovery key. To get a new one, turn protection off and on again in Settings › Security.")
         }
         if !Launch.isTest { Backups.runIfDue(model: model) }
     }
@@ -181,7 +181,7 @@ final class AppGate {
     }
 
     private func report(_ error: any Error) {
-        lockError = "The data is locked, but its key couldn’t be removed from the Keychain: \(error.userMessage)"
+        lockError = String(localized: "The data is locked, but its key couldn’t be removed from the Keychain: \(error.userMessage)")
     }
 
     private func close(_ model: AppModel) async {
@@ -350,7 +350,7 @@ final class AppGate {
         do {
             try core.remember()
         } catch {
-            model?.errorMessage = "Touch ID can’t unlock OpenBoard: \(error.userMessage)"
+            model?.errorMessage = String(localized: "Touch ID can’t unlock OpenBoard: \(error.userMessage)")
         }
     }
 
@@ -375,11 +375,11 @@ enum AutoLock: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .minute: "After 1 minute"
-        case .fiveMinutes: "After 5 minutes"
-        case .quarterHour: "After 15 minutes"
-        case .hour: "After 1 hour"
-        case .never: "Never"
+        case .minute: String(localized: "After 1 minute")
+        case .fiveMinutes: String(localized: "After 5 minutes")
+        case .quarterHour: String(localized: "After 15 minutes")
+        case .hour: String(localized: "After 1 hour")
+        case .never: String(localized: "Never")
         }
     }
 

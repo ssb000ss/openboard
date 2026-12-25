@@ -23,7 +23,7 @@ struct SearchPalette: View {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.secondary)
                     PlainTextField(
-                        placeholder: "Search or run a command", text: $model.searchQuery,
+                        placeholder: String(localized: "Search or run a command"), text: $model.searchQuery,
                         font: .preferredFont(forTextStyle: .title3), focusesOnAppear: true,
                         onSubmit: openHighlighted, onMove: { _ = move(by: $0) }, onCancel: close
                     )
@@ -186,11 +186,11 @@ enum SearchItem: Identifiable {
 
         var title: String {
             switch self {
-            case .projects: "Projects"
-            case .tasks: "Work items"
-            case .modules: "Modules"
-            case .actions: "Actions"
-            case .settings: "Settings"
+            case .projects: String(localized: "Projects")
+            case .tasks: String(localized: "Work items")
+            case .modules: String(localized: "Modules")
+            case .actions: String(localized: "Actions")
+            case .settings: String(localized: "Settings")
             }
         }
     }

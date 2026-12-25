@@ -299,7 +299,7 @@ extension AppModel {
     @discardableResult
     func attachFile(at url: URL, to taskID: String, filename: String? = nil) -> Attachment? {
         guard url.isFileURL else {
-            errorMessage = "Only local files can be attached."
+            errorMessage = String(localized: "Only local files can be attached.")
             return nil
         }
         let accessing = url.startAccessingSecurityScopedResource()
@@ -316,7 +316,7 @@ extension AppModel {
         var errors: [String] = []
         for url in urls {
             guard url.isFileURL else {
-                errors.append("Only local files can be attached.")
+                errors.append(String(localized: "Only local files can be attached."))
                 continue
             }
             let accessing = url.startAccessingSecurityScopedResource()
@@ -337,8 +337,8 @@ extension AppModel {
         panel.allowsMultipleSelection = true
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
-        panel.prompt = "Attach"
-        panel.message = "Choose files to attach to \(identifier(of: task))."
+        panel.prompt = String(localized: "Attach")
+        panel.message = String(localized: "Choose files to attach to \(identifier(of: task)).")
         guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
         attachFiles(from: panel.urls, to: task.id)
     }
@@ -346,7 +346,7 @@ extension AppModel {
     func openAttachment(_ attachment: Attachment) {
         withFile(of: attachment) { [weak self] url in
             if !NSWorkspace.shared.open(url) {
-                self?.errorMessage = "Could not open “\(attachment.filename)”."
+                self?.errorMessage = String(localized: "Could not open “\(attachment.filename)”.")
             }
         }
     }
@@ -379,7 +379,7 @@ extension AppModel {
             }
         case .missing:
             reloadTasks()
-            errorMessage = "“\(attachment.filename)” is missing from the attachments folder."
+            errorMessage = String(localized: "“\(attachment.filename)” is missing from the attachments folder.")
         case .unavailable(let message):
             reloadTasks()
             errorMessage = message

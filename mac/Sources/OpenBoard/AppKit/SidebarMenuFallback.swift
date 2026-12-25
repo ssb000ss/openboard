@@ -85,7 +85,7 @@ extension AppModel {
     func sidebarFallbackMenu() -> NSMenu? {
         guard projectDraft == nil, let project = spaceProject else { return nil }
         let menu = NSMenu()
-        for item in ProjectMenu.items(model: self, project: project) + [nil, .init(title: "New Project…") { self.beginNewProject() }] {
+        for item in ProjectMenu.items(model: self, project: project) + [nil, .init(title: String(localized: "New Project…")) { self.beginNewProject() }] {
             menu.addItem(item.map { MenuAction.item($0.title, $0.action) } ?? .separator())
         }
         return menu

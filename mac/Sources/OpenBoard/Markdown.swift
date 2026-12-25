@@ -358,7 +358,7 @@ final class MarkdownTextView: NSTextView {
             let symbol = copiedBlock == index ? "checkmark" : "doc.on.doc"
             let configuration = NSImage.SymbolConfiguration(pointSize: 11, weight: .medium)
                 .applying(.init(paletteColors: [copiedBlock == index ? .controlAccentColor : .secondaryLabelColor]))
-            if let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Copy code")?.withSymbolConfiguration(configuration) {
+            if let image = NSImage(systemSymbolName: symbol, accessibilityDescription: String(localized: "Copy code"))?.withSymbolConfiguration(configuration) {
                 let button = copyButtonRect(for: block.panel)
                 let size = image.size
                 image.draw(in: NSRect(x: button.midX - size.width / 2, y: button.midY - size.height / 2, width: size.width, height: size.height))

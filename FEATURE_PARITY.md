@@ -22,14 +22,14 @@ in any app; every ❌ below is an absent feature, not a broken one.
 
 ## Summary
 
-Counts generated mechanically from the tables below (131 feature rows; a cell's first
+Counts generated mechanically from the tables below (132 feature rows; a cell's first
 symbol decides it, so "❌ GUI · ✅ CLI" counts as ❌).
 
 | Platform | ✅ Full | ◐ Partial | ❌ Missing in GUI | Rows |
 |---|---|---|---|---|
-| macOS | 108 | 11 | 12 | 131 |
-| Windows | 88 | 27 | 16 | 131 |
-| Linux | 41 | 52 | 38 | 131 |
+| macOS | 109 | 11 | 12 | 132 |
+| Windows | 88 | 27 | 17 | 132 |
+| Linux | 41 | 52 | 39 | 132 |
 
 Headline gaps:
 
@@ -192,6 +192,7 @@ Headline gaps:
 | Feature | macOS | Windows | Linux |
 |---|---|---|---|
 | Settings window with panes + search jump-to-setting | ✅ 880×700 default (resizable, Esc clears search then closes), 8 panes, ⌘F search, ⌘K handoff, scroll + highlight | ✅ 880×700 default (resizable, Esc clears search then closes), 6 panes (no Connectors), Ctrl+F search, Ctrl+K handoff | ◐ single 440px modal, subset of controls, no search, no panes |
+| Interface language | ✅ English and Russian: the Mac's language, or one chosen in Settings › General; lane names and the command stay as they are | ❌ English only | ❌ English only |
 | Protect the data with a password (encrypted store, recovery key, change, turn off) | ✅ Settings › Security; covers attached files, backups, exports, and connector files | ❌ | ❌ |
 | Lock screen with password and recovery key | ✅ | ❌ | ❌ |
 | Unlock with the system's biometrics | ✅ Touch ID | ❌ | ❌ |

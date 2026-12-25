@@ -112,9 +112,9 @@ private struct ModePicker: View {
     @Binding var mode: ThemeMode
 
     private let modes: [(ThemeMode, String, String)] = [
-        (.auto, "sparkles", "Follow the system"),
-        (.light, "sun.max", "Light sidebar"),
-        (.dark, "moon.stars", "Dark sidebar"),
+        (.auto, "sparkles", String(localized: "Follow the system")),
+        (.light, "sun.max", String(localized: "Light sidebar")),
+        (.dark, "moon.stars", String(localized: "Dark sidebar")),
     ]
 
     var body: some View {
@@ -287,7 +287,7 @@ private struct SwatchRow: View {
         ["#F4C2C2", "#F8D5B5", "#F6E7A8", "#C8E6C0", "#B8E3DC", "#BBD8F2", "#C9C8F2", "#DCC6EE", "#F1C4DD"],
         ["#FFFFFF", "#E4E4E4", "#C4C4C4", "#9C9C9C", "#747474", "#4E4E4E", "#2C2C2C", "#000000"],
     ]
-    static let pageNames = ["Vivid", "Pastel", "Neutral"]
+    static let pageNames = [String(localized: "Vivid"), String(localized: "Pastel"), String(localized: "Neutral")]
     private static let neutralPage = 2
 
     var body: some View {

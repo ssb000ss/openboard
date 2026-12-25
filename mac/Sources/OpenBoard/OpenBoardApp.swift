@@ -56,10 +56,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if AppGate.shared.isConverting { return .terminateCancel }
         guard AppGate.shared.newProtection != nil else { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = "Quit without saving the recovery key?"
-        alert.informativeText = "It can’t be shown again. If you forget the password, your data can’t be opened."
-        alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Quit Anyway")
+        alert.messageText = String(localized: "Quit without saving the recovery key?")
+        alert.informativeText = String(localized: "It can’t be shown again. If you forget the password, your data can’t be opened.")
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.addButton(withTitle: String(localized: "Quit Anyway"))
         return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
     }
 

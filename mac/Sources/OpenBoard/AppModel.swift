@@ -14,10 +14,10 @@ enum ProjectTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .overview: "Overview"
-        case .workItems: "Board"
-        case .modules: "Modules"
-        case .labels: "Labels"
+        case .overview: String(localized: "Overview")
+        case .workItems: String(localized: "Board")
+        case .modules: String(localized: "Modules")
+        case .labels: String(localized: "Labels")
         }
     }
 }
@@ -287,7 +287,7 @@ final class AppModel {
         offerConnectorQuestion()
         SettingEntry.connectorEntries = connectors.flatMap { connector in
             [SettingEntry(id: SettingEntry.connectorID(connector.id, ""), pane: .connectors, title: connector.name,
-                          keywords: "connector sync integration " + connector.id)]
+                          keywords: String(localized: "connector sync integration") + " " + connector.id)]
                 + connector.settings.map { field in
                     SettingEntry(id: SettingEntry.connectorID(connector.id, field.key), pane: .connectors,
                                  title: field.label, section: connector.name, keywords: connector.id + " " + field.key)

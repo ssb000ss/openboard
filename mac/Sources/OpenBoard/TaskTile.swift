@@ -9,7 +9,7 @@ import SwiftUI
 enum TileArtStyle: String, CaseIterable, Identifiable {
     case pictures, shapes
     var id: Self { self }
-    var title: String { self == .pictures ? "Pictures" : "Shapes" }
+    var title: String { self == .pictures ? String(localized: "Pictures") : String(localized: "Shapes") }
 }
 
 enum TileColoring: String, CaseIterable, Identifiable {
@@ -18,9 +18,9 @@ enum TileColoring: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .type: "Type"
-        case .module: "Module"
-        case .single: "One Color"
+        case .type: String(localized: "Type")
+        case .module: String(localized: "Module")
+        case .single: String(localized: "One Color")
         }
     }
 }
@@ -31,12 +31,12 @@ struct TileColors: RawRepresentable, Equatable {
 
     /// Ready-made sets: task, feature, improvement, bug. Bugs stay on the red side in all of them.
     static let sets: [(name: String, colors: TileColors)] = [
-        ("Clear", TileColors(hexes: ["#3B82F6", "#9D5CF0", "#26AE60", "#EF4444"])),
-        ("Bauhaus", TileColors(hexes: ["#2459A9", "#E0A100", "#2F8F83", "#D7372A"])),
-        ("Candy", TileColors(hexes: ["#38A9E8", "#C65BD8", "#22B8A6", "#F0527E"])),
-        ("Forest", TileColors(hexes: ["#4E7FA6", "#C98A1B", "#4B8F5B", "#B8463C"])),
-        ("Sunset", TileColors(hexes: ["#6A63E8", "#F08A24", "#1FA5A0", "#E0325C"])),
-        ("Soft", TileColors(hexes: ["#7C93B8", "#9C86B8", "#7FA58A", "#C27B77"])),
+        (String(localized: "tile-colors.clear", defaultValue: "Clear"), TileColors(hexes: ["#3B82F6", "#9D5CF0", "#26AE60", "#EF4444"])),
+        (String(localized: "Bauhaus"), TileColors(hexes: ["#2459A9", "#E0A100", "#2F8F83", "#D7372A"])),
+        (String(localized: "Candy"), TileColors(hexes: ["#38A9E8", "#C65BD8", "#22B8A6", "#F0527E"])),
+        (String(localized: "Forest"), TileColors(hexes: ["#4E7FA6", "#C98A1B", "#4B8F5B", "#B8463C"])),
+        (String(localized: "Sunset"), TileColors(hexes: ["#6A63E8", "#F08A24", "#1FA5A0", "#E0325C"])),
+        (String(localized: "Soft"), TileColors(hexes: ["#7C93B8", "#9C86B8", "#7FA58A", "#C27B77"])),
     ]
     static var standard: TileColors { sets[0].colors }
 
@@ -188,7 +188,7 @@ enum TilePictures {
 
     static func title(_ name: String) -> String {
         let words = name.replacingOccurrences(of: "_", with: " ")
-        return words.prefix(1).uppercased() + words.dropFirst()
+        return CoreText.localized(words.prefix(1).uppercased() + words.dropFirst(), as: "picture")
     }
 
     private static func url(_ name: String) -> URL? {

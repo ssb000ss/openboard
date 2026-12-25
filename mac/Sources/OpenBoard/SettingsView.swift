@@ -79,7 +79,7 @@ struct SettingsView: View {
     /// The search field stays put above the panes; only the list under it scrolls.
     private var sidebar: some View {
         VStack(spacing: 0) {
-            SidebarSearchField(placeholder: "Search", text: $query, focusRequest: searchFocusRequest) {
+            SidebarSearchField(placeholder: String(localized: "Search"), text: $query, focusRequest: searchFocusRequest) {
                 selection = results.first?.id
             }
             .padding(.horizontal, 10)
@@ -158,9 +158,28 @@ private struct GeneralSettings: View {
     @AppStorage(SettingKey.launchPage) private var launchPage: LaunchPage = .lastProject
     @AppStorage(SettingKey.newTaskPosition) private var newTaskPosition: NewTaskPosition = .bottom
     @AppStorage(SettingKey.confirmDeletes) private var confirmDeletes = true
+    @ViewState private var language = AppLanguage.chosen
+    @ViewState private var reopenProblem: String?
 
     var body: some View {
         Form {
+            Section {
+                Picker(SettingEntry.language.title, selection: $language) {
+                    ForEach(AppLanguage.allCases) { Text(verbatim: $0.title).tag($0) }
+                }
+                .onChange(of: language) { language.save() }
+                .settingAnchor(.language)
+                if language != AppLanguage.atStart {
+                    LabeledContent {
+                        Button("Quit and Reopen") {
+                            do { try AppLanguage.reopen() } catch { reopenProblem = error.localizedDescription }
+                        }
+                    } label: {
+                        Text("OpenBoard changes its language when it opens again.")
+                        if let reopenProblem { Text(reopenProblem) }
+                    }
+                }
+            }
             Picker(SettingEntry.launchPage.title, selection: $launchPage) {
                 ForEach(LaunchPage.allCases) { Text($0.title).tag($0) }
             }
@@ -248,7 +267,7 @@ private struct AppearanceSettings: View {
                                 }
                         }
                         .buttonStyle(.plain)
-                        .help(choice == .system ? "Use the system accent color" : choice.title)
+                        .help(choice == .system ? String(localized: "Use the system accent color") : choice.title)
                     }
                 }
             }
@@ -542,13 +561,13 @@ private struct DataSettings: View {
         .formStyle(.grouped)
     }
 
-    private static let attachmentsTip = """
+    private static let attachmentsTip = String(localized: """
         Also copies your attached files to the Backups folder, so importing a backup brings back files you \
         deleted. The copy of a deleted file is kept until the last backup that includes it is removed.
-        """
+        """)
 
     private var lastBackupText: String {
-        guard lastBackupAt > 0 else { return "Never" }
+        guard lastBackupAt > 0 else { return String(localized: "Never") }
         return Date(timeIntervalSince1970: lastBackupAt).formatted(date: .abbreviated, time: .shortened)
     }
 }

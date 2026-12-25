@@ -85,8 +85,8 @@ struct ConnectorsSettings: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a connector's folder: the one with connector.json in it."
-        panel.prompt = "Choose"
+        panel.message = String(localized: "Choose a connector's folder: the one with connector.json in it.")
+        panel.prompt = String(localized: "Choose")
         guard panel.runModal() == .OK, let folder = panel.url,
               let found = model.inspectConnector(at: folder) else { return }
         proposal = PendingConnector(folder: folder, proposal: found)
@@ -155,7 +155,7 @@ private struct ConnectorRow: View {
                 }
             }
             if let answer {
-                Label(answer.message, systemImage: answer.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                Label(CoreText.localized(run: answer.message, of: connector.name), systemImage: answer.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
                     .foregroundStyle(answer.ok ? AnyShapeStyle(.green) : AnyShapeStyle(.red))
                     .font(.callout)
             }
@@ -169,12 +169,12 @@ private struct ConnectorRow: View {
         .alert("What \(connector.name) can do", isPresented: $isShowingPermissions) {
             Button("OK") {}
         } message: {
-            Text(connector.permissions.map(\.means).joined(separator: "\n"))
+            Text(connector.permissions.map { CoreText.localized($0.means) }.joined(separator: "\n"))
         }
         .confirmationDialog("Remove \(connector.name)?", isPresented: $isConfirmingRemove) {
             Button("Remove", role: .destructive) { Task { await model.removeConnector(connector) } }
         } message: {
-            Text("Its settings and saved secrets on this Mac are deleted. Work items it made stay." + tidyNote)
+            Text(String(localized: "Its settings and saved secrets on this Mac are deleted. Work items it made stay.") + tidyNote)
         }
         .confirmationDialog("Reset \(connector.name)?", isPresented: $isConfirmingReset) {
             Button("Reset", role: .destructive) {
@@ -182,13 +182,13 @@ private struct ConnectorRow: View {
                 Task { await model.resetConnector(connector) }
             }
         } message: {
-            Text("Its settings, saved secrets, and what it keeps on this Mac (such as how far it has synced) are deleted, and it's turned off, as when it was just added. Work items stay." + tidyNote)
+            Text(String(localized: "Its settings, saved secrets, and what it keeps on this Mac (such as how far it has synced) are deleted, and it's turned off, as when it was just added. Work items stay.") + tidyNote)
         }
     }
 
     /// For a connector that tidies up outside OpenBoard first, like S3 Sync leaving the bucket's list.
     private var tidyNote: String {
-        connector.onRemove && connector.missing.isEmpty ? " It tidies up outside OpenBoard first, which can take a few seconds." : ""
+        connector.onRemove && connector.missing.isEmpty ? " " + String(localized: "It tidies up outside OpenBoard first, which can take a few seconds.") : ""
     }
 
     private var header: some View {
@@ -288,14 +288,14 @@ private struct ConnectorRow: View {
 
     /// An error for a field: from Validate, or from the last run.
     private func error(for key: String) -> String? {
-        if let answer, !answer.ok, answer.setting == key { return answer.message }
-        if let run = connector.lastRun, run.setting == key, !run.error.isEmpty { return run.error }
+        if let answer, !answer.ok, answer.setting == key { return CoreText.localized(run: answer.message, of: connector.name) }
+        if let run = connector.lastRun, run.setting == key, !run.error.isEmpty { return CoreText.localized(run: run.error, of: connector.name) }
         return nil
     }
 
     private var projectsText: String {
         let names = connector.projects.compactMap { id in model.projects.first { $0.id == id }?.name }
-        return names.isEmpty ? "None yet: turn it on in Project Settings" : names.joined(separator: ", ")
+        return names.isEmpty ? String(localized: "None yet: turn it on in Project Settings") : names.joined(separator: ", ")
     }
 
     private func run(_ action: ConnectorActionInfo) {

@@ -82,8 +82,12 @@ fi
 bin="$swift_scratch/$config/$name"
 # SwiftPM does not track the Rust archive, so force a relink when it changed.
 [[ -f "$bin" && "$rust_lib.a" -nt "$bin" ]] && rm -f "$bin"
+# The compiler lists every text the app shows; tools/strings.py checks the translations against it.
+strings="$swift_scratch/strings"
+mkdir -p "$strings"
+export_strings=(-Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$strings")
 build_log=$(mktemp)
-swift_build() { swift build -c "$config" --product "$name" --scratch-path "$swift_scratch" "${test_tools[@]}" "${variant[@]}" > "$build_log" 2>&1; }
+swift_build() { swift build -c "$config" --product "$name" --scratch-path "$swift_scratch" "${test_tools[@]}" "${variant[@]}" "${export_strings[@]}" > "$build_log" 2>&1; }
 if ! swift_build; then
   # A Swift compiler that crashes (a signal) on the size optimizer gets one more try with -O.
   if [[ "$config" == release ]] && grep -q "due to signal" "$build_log"; then
@@ -112,6 +116,7 @@ grep -E "warning:" "$build_log" | grep -v -e "OpenBoardCore/OpenBoardCore.swift"
 rm -f "$build_log"
 stale=$(find Sources -name '*.swift' -newer "$bin" | head -1)
 [[ -z "$stale" ]] || { echo "build failed: binary is older than $stale"; exit 1; }
+python3 tools/strings.py "$strings" || { echo "build failed: fix the translations in Resources/ru.lproj"; exit 1; }
 
 # The icon style and look chosen in Settings › Icon, unless APP_ICON and APP_ICON_LOOK name them.
 icon_style=${APP_ICON:-$(defaults read $bundle_id appIcon 2>/dev/null || echo columns)}
@@ -136,7 +141,7 @@ cp "$bin" "$app/Contents/MacOS/$name"
 # Symbols are only for debugging; nothing looks them up at run time. Dropping them halves the app.
 [[ $config == release ]] && /usr/bin/strip "$app/Contents/MacOS/$name"
 cp "$icon" "$app/Contents/Resources/AppIcon.icns"
-cp -R Resources/TilePictures "$app/Contents/Resources/"
+cp -R Resources/TilePictures Resources/en.lproj Resources/ru.lproj "$app/Contents/Resources/"
 # The command agents use (`openboard help`): a link to the app's own executable, which runs the
 # command when started under that name (Entry.swift), so the core ships once. Helpers/, not MacOS/:
 # the disk ignores case, and MacOS/openboard would overwrite MacOS/OpenBoard.

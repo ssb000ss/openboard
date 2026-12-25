@@ -7,10 +7,10 @@ extension TaskStatus {
 
     var title: String {
         switch self {
-        case .backlog: "Backlog"
-        case .todo: "To Do"
-        case .doing: "In Progress"
-        case .done: "Done"
+        case .backlog: String(localized: "Backlog")
+        case .todo: String(localized: "To Do")
+        case .doing: String(localized: "In Progress")
+        case .done: String(localized: "Done")
         }
     }
 
@@ -36,10 +36,10 @@ extension Error {
     var userMessage: String {
         guard let error = self as? CoreError else { return localizedDescription }
         return switch error {
-        case .Storage(let message), .InvalidInput(let message), .Import(let message): message
-        case .NotFound: "That item no longer exists."
-        case .Locked: "OpenBoard is locked."
-        case .NeedsPassword: "The file is encrypted. It needs the password or the recovery key it was made with."
+        case .Storage(let message), .InvalidInput(let message), .Import(let message): CoreText.localized(message)
+        case .NotFound: String(localized: "That item no longer exists.")
+        case .Locked: String(localized: "OpenBoard is locked.")
+        case .NeedsPassword: String(localized: "The file is encrypted. It needs the password or the recovery key it was made with.")
         }
     }
 }
@@ -82,9 +82,9 @@ enum Day {
 
     static func label(for day: String) -> String {
         switch day {
-        case today: return "Today"
-        case string(daysFromToday: 1): return "Tomorrow"
-        case string(daysFromToday: -1): return "Yesterday"
+        case today: return String(localized: "Today")
+        case string(daysFromToday: 1): return String(localized: "Tomorrow")
+        case string(daysFromToday: -1): return String(localized: "Yesterday")
         default:
             guard let date = date(from: day) else { return day }
             let sameYear = Calendar.current.isDate(date, equalTo: .now, toGranularity: .year)
@@ -99,6 +99,25 @@ enum Day {
     }
 }
 
-func counted(_ count: UInt32, _ noun: String) -> String {
-    "\(count) \(noun)\(count == 1 ? "" : "s")"
+/// A number with its noun. English has the singular as a text of its own; the forms other languages
+/// need are in their `Localizable.stringsdict`.
+enum Counted {
+    static func items(_ count: Int) -> String {
+        count == 1 ? String(localized: "1 item") : String(localized: "\(count) items")
+    }
+
+    static func projects(_ count: Int) -> String {
+        count == 1 ? String(localized: "1 project") : String(localized: "\(count) projects")
+    }
+
+    static func tasks(_ count: Int) -> String { of(.task, count) }
+
+    static func of(_ kind: TaskKind, _ count: Int) -> String {
+        switch kind {
+        case .task: count == 1 ? String(localized: "1 task") : String(localized: "\(count) tasks")
+        case .feature: count == 1 ? String(localized: "1 feature") : String(localized: "\(count) features")
+        case .improvement: count == 1 ? String(localized: "1 improvement") : String(localized: "\(count) improvements")
+        case .bug: count == 1 ? String(localized: "1 bug") : String(localized: "\(count) bugs")
+        }
+    }
 }

@@ -1,0 +1,988 @@
+/* The app in Russian. The keys are the English texts in the code; mac/tools/strings.py checks that none is
+   missing or left over. Counted texts are in Localizable.stringsdict, the core's messages in Core.strings.
+   Search words keep the English ones, so both languages find a command or a setting. */
+
+/* AddLinkSheet */
+"Something Went Wrong" = "Что-то пошло не так";
+"Add Link to %@" = "Связать %@";
+"No open work items available to link." = "Нет открытых задач, которые можно связать.";
+"Kind" = "Вид";
+"https://… or /path/to/file" = "https://… или /путь/к/файлу";
+"Blocks (this item blocks another)" = "Блокирует (эта задача мешает другой)";
+"Relates to (another work item)" = "Связана с (другой задачей)";
+"Evidence (URL or file path)" = "Подтверждение (ссылка или путь к файлу)";
+"No matches for “%@”." = "По запросу «%@» ничего не найдено.";
+"Search open work items…" = "Поиск по открытым задачам…";
+"Clear search" = "Очистить поиск";
+"Cancel" = "Отменить";
+"Add" = "Добавить";
+"OK" = "ОК";
+"Follow the system" = "Как в системе";
+"Light sidebar" = "Светлая боковая панель";
+"Dark sidebar" = "Тёмная боковая панель";
+
+/* AppCommands */
+"Project" = "Проект";
+"Task" = "Задача";
+"Lock OpenBoard" = "Заблокировать OpenBoard";
+"New Work Item…" = "Новая задача…";
+"New Project…" = "Новый проект…";
+"Change Icon…" = "Изменить значок…";
+"Rename" = "Переименовать";
+"Edit Theme…" = "Изменить тему…";
+"Project Settings…" = "Настройки проекта…";
+"New Module…" = "Новый модуль…";
+"Unarchive Module" = "Вернуть модуль из архива";
+"Archive Module" = "Архивировать модуль";
+"Export Project…" = "Экспортировать проект…";
+"Archived Work Items…" = "Архив задач…";
+"Manage Projects…" = "Управление проектами…";
+"Archive Project" = "Архивировать проект";
+"Delete Project…" = "Удалить проект…";
+"Import…" = "Импортировать…";
+"Export…" = "Экспортировать…";
+"Run All Connectors" = "Запустить все коннекторы";
+"Show Connectors" = "Показать коннекторы";
+"Search…" = "Найти…";
+"Home" = "Главная";
+"Next Project" = "Следующий проект";
+"Previous Project" = "Предыдущий проект";
+"All Projects…" = "Все проекты…";
+"Go to Project" = "Перейти к проекту";
+"Show Commit Date" = "Показывать дату коммита";
+"Hide Commit Date" = "Скрыть дату коммита";
+"Show Page Frame" = "Показать рамку страницы";
+"Hide Page Frame" = "Скрыть рамку страницы";
+"Show Sidebar" = "Показать боковую панель";
+"Hide Sidebar" = "Скрыть боковую панель";
+"Unfold Backlog" = "Развернуть бэклог";
+"Fold Backlog" = "Свернуть бэклог";
+"Unfold All Lanes" = "Развернуть все колонки";
+"Project Overview" = "Обзор проекта";
+"Home Page" = "Главная страница";
+"Swimlanes" = "Дорожки";
+"Open Commit" = "Открыть коммит";
+"Copy Full Commit ID" = "Скопировать полный ID коммита";
+"Open…" = "Открыть…";
+"Add Link…" = "Добавить связь…";
+"Attach File…" = "Прикрепить файл…";
+"Move to Next Lane" = "В следующую колонку";
+"Move to Previous Lane" = "В предыдущую колонку";
+"Mark as Done" = "Отметить как готовую";
+"Release from Agent" = "Забрать у агента";
+"Archive Task" = "Архивировать задачу";
+"Delete Task…" = "Удалить задачу…";
+
+/* AppGate */
+"After 1 minute" = "Через 1 минуту";
+"After 5 minutes" = "Через 5 минут";
+"After 15 minutes" = "Через 15 минут";
+"After 1 hour" = "Через 1 час";
+"Never" = "Никогда";
+"Something left from the last run couldn’t be removed: %@" = "Не удалось убрать то, что осталось с прошлого запуска: %@";
+"Touch ID can’t unlock OpenBoard: %@" = "Touch ID не может разблокировать OpenBoard: %@";
+"unlock your data" = "разблокировать ваши данные";
+"Touch ID needs your password once more. That happens after an update." = "Для Touch ID нужно ещё раз ввести пароль. Так бывает после обновления.";
+"OpenBoard closed before you saved your recovery key. To get a new one, turn protection off and on again in Settings › Security." = "OpenBoard закрылся до того, как вы сохранили ключ восстановления. Чтобы получить новый, выключите и снова включите защиту в «Настройки» › «Безопасность».";
+"The data is locked, but its key couldn’t be removed from the Keychain: %@" = "Данные заблокированы, но их ключ не удалось удалить из Связки ключей: %@";
+
+/* AppIconArt */
+"Light" = "Светлая";
+"Dark" = "Тёмная";
+"Columns" = "Колонки";
+"Roadmap" = "План";
+"Check" = "Галочка";
+"Stack" = "Стопка";
+"Cycle" = "Цикл";
+"Forward" = "Вперёд";
+"Modules" = "Модули";
+"Progress" = "Прогресс";
+"Checklist" = "Список дел";
+"Focus" = "Фокус";
+
+/* AppModel+Connectors */
+"Running…" = "Работает…";
+"Ran %@" = "Запуск: %@";
+"Not run yet" = "Ещё не запускался";
+"Off" = "Выключено";
+"On a schedule" = "По расписанию";
+"At %@" = "По расписанию %@";
+"Every %@" = "Каждые %@";
+"Always running" = "Работает постоянно";
+"When the board changes" = "При изменениях на доске";
+"When you run it" = "При запуске вручную";
+"%@ was reset, but it couldn't tidy up outside OpenBoard: %@" = "Коннектор «%1$@» сброшен, но не смог прибрать за собой вне OpenBoard: %2$@";
+"%@ was removed, but it couldn't tidy up outside OpenBoard: %@" = "Коннектор «%1$@» удалён, но не смог прибрать за собой вне OpenBoard: %2$@";
+
+/* AppModel+Tasks */
+"Attach" = "Прикрепить";
+"Choose files to attach to %@." = "Выберите файлы для задачи %@.";
+"Only local files can be attached." = "Прикрепить можно только файлы с этого компьютера.";
+"Could not open “%@”." = "Не удалось открыть «%@».";
+"“%@” is missing from the attachments folder." = "Файла «%@» нет в папке вложений.";
+
+/* AppModel */
+"Overview" = "Обзор";
+"Board" = "Доска";
+"Labels" = "Метки";
+"connector sync integration" = "коннектор синхронизация интеграция connector sync integration";
+
+/* ArchivedTasksView */
+"Delete “%@”?" = "Удалить «%@»?";
+"Archive a work item from its menu. It waits here until you restore it." = "Отправьте задачу в архив из её меню. Она будет ждать здесь, пока вы её не вернёте.";
+"Nothing Archived" = "Архив пуст";
+"Archived in %@" = "Архив: %@";
+"Restore" = "Вернуть";
+"Delete for good…" = "Удалить навсегда…";
+"Agents archive instead of deleting, so nothing is lost by accident." = "Агенты не удаляют задачи, а архивируют, поэтому ничего не пропадёт случайно.";
+"Done" = "Готово";
+"Delete Task" = "Удалить задачу";
+"You can’t undo this." = "Это действие нельзя отменить.";
+
+/* Backups */
+"Backup failed: %@" = "Не удалось создать резервную копию: %@";
+"Some attachments weren’t backed up: %@" = "Некоторые вложения не попали в резервную копию: %@";
+
+/* BoardView */
+"No matching tasks" = "Нет подходящих задач";
+"Drop tasks here" = "Перетащите задачи сюда";
+"New task" = "Новая задача";
+"Fold %@" = "Свернуть «%@»";
+"Add a task to %@" = "Добавить задачу в «%@»";
+"Lane options" = "Параметры колонки";
+"Unfold %@" = "Развернуть «%@»";
+"Unfold Lane" = "Развернуть колонку";
+"Fold Lane" = "Свернуть колонку";
+"Rename…" = "Переименовать…";
+"Counts As" = "Считать как";
+"Move Left" = "Сдвинуть влево";
+"Move Right" = "Сдвинуть вправо";
+"Delete Lane…" = "Удалить колонку…";
+"Tasks in this lane count as this status in" = "Такой статус у задач этой колонки";
+"progress, Home, and completion dates." = "в прогрессе, на Главной и в датах завершения.";
+"Lane name" = "Название колонки";
+"Add Lane" = "Добавить колонку";
+"No Module" = "Без модуля";
+"No Label" = "Без метки";
+"Module: %@" = "Модуль: %@";
+"Empty" = "Пусто";
+
+/* CommitDetailSheet */
+"This repository has no GitHub origin. Choose OpenBoard in Settings to view the local commit." = "У этого репозитория нет origin на GitHub. Чтобы посмотреть локальный коммит, выберите OpenBoard в настройках.";
+"Install a GitNav version with commit-link support, or choose OpenBoard in Settings." = "Установите версию GitNav, которая открывает ссылки на коммиты, или выберите OpenBoard в настройках.";
+"Commit %@" = "Коммит %@";
+"Copy full commit ID" = "Скопировать полный ID коммита";
+
+/* ConnectorFieldParts */
+"Remove" = "Удалить";
+"From" = "Откуда";
+"To" = "Куда";
+
+/* ConnectorFields */
+"One per line" = "По одному в строке";
+"Required" = "Обязательно";
+"Optional" = "Необязательно";
+"Choose…" = "Выбрать…";
+"None" = "Нет";
+"Saved" = "Сохранено";
+"Replace…" = "Заменить…";
+"New value" = "Новое значение";
+"Not saved" = "Не сохранено";
+"Save" = "Сохранить";
+"Load the choices" = "Загрузить варианты";
+"Load the choices again" = "Загрузить варианты ещё раз";
+
+/* ConnectorSheets */
+"It runs as a program on this Mac, as you. Add connectors only from people you trust." = "Он работает на этом Mac как программа с вашими правами. Добавляйте коннекторы только от тех, кому доверяете.";
+"It will be able to:" = "Он сможет:";
+"It keeps its settings. It will be able to:" = "Его настройки сохранятся. Он сможет:";
+"Add %@?" = "Добавить «%@»?";
+"Update %@?" = "Обновить «%@»?";
+"Version %@" = "Версия %@";
+"Version %@ → %@" = "Версия %1$@ → %2$@";
+"New" = "Новое";
+"Add Connector" = "Добавить коннектор";
+"Update" = "Обновить";
+"Every minute" = "Каждую минуту";
+"Every 5 minutes" = "Каждые 5 минут";
+"Every 15 minutes" = "Каждые 15 минут";
+"Every 30 minutes" = "Каждые 30 минут";
+"Every hour" = "Каждый час";
+"Every 6 hours" = "Каждые 6 часов";
+"Every day" = "Каждый день";
+"As often as it allows (%@)" = "Как можно чаще (%@)";
+"Next run %@" = "Следующий запуск: %@";
+"How often" = "Как часто";
+"Schedule" = "Расписание";
+"Custom…" = "Другое…";
+"0 9 * * 1-5 or 2h" = "0 9 * * 1-5 или 2h";
+"A duration (30m, 2h) or a cron line in local time: minute, hour, day, month, weekday, like 0 9 * * 1-5 for weekdays at 9, or @daily." = "Промежуток (30m, 2h) или строка cron по местному времени: минута, час, день, месяц, день недели. Например, 0 9 * * 1-5 — по будням в 9:00, или @daily.";
+"Nothing logged yet." = "Журнал пока пуст.";
+"%@ log" = "Журнал: %@";
+"Copy" = "Скопировать";
+"by %@" = "автор: %@";
+"now" = "сейчас";
+
+/* ConnectorsSettings */
+"Your data could not be opened." = "Не удалось открыть ваши данные.";
+"No Connectors" = "Нет коннекторов";
+"Connectors keep OpenBoard in step with your other devices and the services you use. Add one from its folder." = "Коннекторы синхронизируют OpenBoard с другими вашими устройствами и сервисами. Добавьте коннектор из его папки.";
+"Add Connector…" = "Добавить коннектор…";
+"Choose a connector's folder: the one with connector.json in it." = "Выберите папку коннектора — ту, в которой лежит connector.json.";
+"Choose" = "Выбрать";
+"`openboard connector serve` runs them now." = "Сейчас их запускает `openboard connector serve`.";
+"Run All" = "Запустить все";
+"A connector is a program in a folder, with a connector.json that says what it asks for. It runs as you, with only the permissions you agreed to." = "Коннектор — это папка с программой и файлом connector.json, где указано, что ему нужно. Он работает от вашего имени и только с теми разрешениями, на которые вы согласились.";
+"What %@ can do" = "Что может «%@»";
+"Remove %@?" = "Удалить «%@»?";
+"Reset %@?" = "Сбросить «%@»?";
+"Projects" = "Проекты";
+"None yet: turn it on in Project Settings" = "Пока нет: включите его в настройках проекта";
+"Its settings and saved secrets on this Mac are deleted. Work items it made stay." = "Его настройки и сохранённые секреты на этом Mac будут удалены. Созданные им задачи останутся.";
+"It tidies up outside OpenBoard first, which can take a few seconds." = "Сначала он приберёт за собой вне OpenBoard, это может занять несколько секунд.";
+"Reset" = "Сбросить";
+"Its settings, saved secrets, and what it keeps on this Mac (such as how far it has synced) are deleted, and it's turned off, as when it was just added. Work items stay." = "Его настройки, сохранённые секреты и всё, что он хранит на этом Mac (например, место, на котором остановилась синхронизация), будут удалены, а сам он выключится, как сразу после добавления. Задачи останутся.";
+"On" = "Включено";
+"Turn %@ off" = "Выключить «%@»";
+"Turn %@ on (%@)" = "Включить «%1$@» (%2$@)";
+"Needs a look" = "Требует внимания";
+"Validating…" = "Проверка…";
+"Validate" = "Проверить";
+"Stop" = "Остановить";
+"Run Now" = "Запустить сейчас";
+"More" = "Ещё";
+"Show Log" = "Показать журнал";
+"Show Permissions…" = "Показать разрешения…";
+"Show in Finder" = "Показать в Finder";
+"Open Homepage" = "Открыть сайт";
+"Reset…" = "Сбросить…";
+"Remove…" = "Удалить…";
+
+/* ContentView */
+"Drag to resize the sidebar" = "Потяните, чтобы изменить ширину боковой панели";
+"Drag to resize the panel" = "Потяните, чтобы изменить ширину панели";
+"Hide Sidebar (⌘S)" = "Скрыть боковую панель (⌘S)";
+"Show Sidebar (⌘S)" = "Показать боковую панель (⌘S)";
+"Home: all projects (⌘0)" = "Главная: все проекты (⌘0)";
+"Delete Project" = "Удалить проект";
+"Its lanes, labels, modules, and tasks are deleted too. You can’t undo this." = "Его колонки, метки, модули и задачи тоже будут удалены. Это действие нельзя отменить.";
+"Rename Lane" = "Переименовать колонку";
+"Delete the “%@” lane?" = "Удалить колонку «%@»?";
+"Name" = "Название";
+"Delete Lane" = "Удалить колонку";
+"Its tasks move to “%@”." = "Её задачи перейдут в «%@».";
+"You can’t undo this. Turn off this question in Settings > General." = "Это действие нельзя отменить. Отключить этот вопрос можно в «Настройки» > «Основные».";
+"Decide Later" = "Решить позже";
+
+/* DataTransfer */
+"Import Complete" = "Импорт завершён";
+"Imported %@ and %@." = "Импортировано: %1$@ и %2$@.";
+"1 attached file couldn’t be found." = "Не найден 1 прикреплённый файл.";
+"OpenBoard Export %@" = "Экспорт OpenBoard %@";
+"An encrypted file opens with your password or recovery key. Anyone can read a JSON file." = "Зашифрованный файл открывается вашим паролем или ключом восстановления. Файл JSON может прочитать кто угодно.";
+"Import “%@”?" = "Импортировать «%@»?";
+"Merge adds the file’s projects and tasks and updates the ones you already have. Replace All deletes your current data first." = "«Объединить» добавит проекты и задачи из файла и обновит те, что у вас уже есть. «Заменить всё» сначала удалит ваши текущие данные.";
+"Merge" = "Объединить";
+"Replace All" = "Заменить всё";
+"“%@” is encrypted" = "Файл «%@» зашифрован";
+"Enter the password OpenBoard had when the file was made, or its recovery key." = "Введите пароль, который был у OpenBoard, когда создавался файл, или его ключ восстановления.";
+"Password or recovery key" = "Пароль или ключ восстановления";
+"Open" = "Открыть";
+
+/* HomeAgenda */
+"since yesterday" = "со вчера";
+"%@ is on it" = "%@ работает над ней";
+"%@ is stuck" = "%@ не может продолжить";
+"%@ is working on “%@”." = "%1$@ работает над «%2$@».";
+"today" = "сегодня";
+"tomorrow" = "завтра";
+"yesterday" = "вчера";
+"Nothing is left to do." = "Всё сделано.";
+"Nothing is due today, and one thing is in progress." = "На сегодня ничего нет, в работе одна задача.";
+"Nothing is late and nothing is due today." = "Просроченного нет, и на сегодня ничего нет.";
+"One thing is due today." = "На сегодня одна задача.";
+"One thing is late, and nothing is due today." = "Просрочена одна задача, на сегодня ничего нет.";
+"One thing is late and one is due today." = "Просрочена одна задача, и ещё одна на сегодня.";
+"An agent" = "Агент";
+"since %@" = "с %@";
+"since Monday" = "с понедельника";
+"since Tuesday" = "со вторника";
+"since Wednesday" = "со среды";
+"since Thursday" = "с четверга";
+"since Friday" = "с пятницы";
+"since Saturday" = "с субботы";
+"since Sunday" = "с воскресенья";
+
+/* HomeBar */
+"Group by" = "Группировать";
+"Group by when it is due, or by project" = "Группировать по сроку или по проекту";
+"Filters are on" = "Фильтры включены";
+"Filter by type, priority, agent, or blocked" = "Фильтр по типу, приоритету, агенту или блокировке";
+"Filters" = "Фильтры";
+"New Work Item" = "Новая задача";
+"Type" = "Тип";
+"Only" = "Только";
+"Clear Filters" = "Сбросить фильтры";
+"Urgent and High Priority" = "Срочные и с высоким приоритетом";
+"With an Agent" = "У агента";
+"Blocked" = "Заблокировано";
+"New Work Item In" = "Новая задача в проекте";
+"Home page style" = "Вид главной страницы";
+"Home page style: %@" = "Вид главной страницы: %@";
+"Home page" = "Главная страница";
+"Shapes" = "Формы";
+"All projects" = "Все проекты";
+"Show only %@" = "Показать только «%@»";
+"Show every project" = "Показать все проекты";
+"Open %@" = "Открыть «%@»";
+"No date" = "Без срока";
+"Today" = "Сегодня";
+"Tomorrow" = "Завтра";
+"In a week" = "Через неделю";
+"Add something to do" = "Что нужно сделать?";
+"When: %@" = "Срок: %@";
+"Project: %@" = "Проект: %@";
+"Change the due date" = "Изменить срок";
+"Due" = "Срок";
+"In a Week" = "Через неделю";
+"No Date" = "Без срока";
+
+/* HomeDayPage */
+"Done today" = "Сделано сегодня";
+"Show Everything" = "Показать всё";
+"Late" = "Просрочено";
+"This week" = "На этой неделе";
+"In progress" = "В работе";
+"Up next" = "Дальше";
+"Nothing is waiting here." = "Здесь пока ничего нет.";
+"empty" = "пусто";
+"%lld of %lld done" = "Готово %1$lld из %2$lld";
+"%@, %lld open, %@ done" = "%1$@, открытых задач: %2$lld, готово %3$@";
+"all done" = "всё готово";
+
+/* HomeFocusPage */
+"Late %@." = "Просрочено %@";
+"Due today." = "Срок сегодня.";
+"You have started this." = "Вы уже начали.";
+"Due tomorrow." = "Срок завтра.";
+"Due on %@." = "Срок: %@";
+"Next on your list." = "Следующая в списке.";
+"Not Now" = "Не сейчас";
+"You're all caught up." = "Всё сделано.";
+"No project has open work." = "Ни в одном проекте нет открытых задач.";
+"After that" = "После этого";
+
+/* HomeParts */
+"“%@” is done" = "Готово: «%@»";
+"Undo" = "Отменить";
+"Mark %@ as done" = "Отметить %@ как готовую";
+"Blocked by another work item" = "Заблокирована другой задачей";
+"Show on Board" = "Показать на доске";
+"%@, %lld open" = "%1$@, открытых задач: %2$lld";
+"All done" = "Всё готово";
+"Show %lld more" = "Показать ещё %lld";
+
+/* HomeView */
+"No Projects Yet" = "Проектов пока нет";
+"Create a project to start planning, or import data with File > Import." = "Создайте проект, чтобы начать планировать, или импортируйте данные через «Файл» > «Импортировать».";
+"New Project" = "Новый проект";
+"Good morning" = "Доброе утро";
+"Good afternoon" = "Добрый день";
+"Good evening" = "Добрый вечер";
+"Nothing in progress." = "В работе ничего нет.";
+"Overdue" = "Просрочено";
+"Nothing overdue." = "Просроченного нет.";
+"Due this week" = "Срок на этой неделе";
+"Nothing due this week." = "На этой неделе сроков нет.";
+
+/* HomeWeekPage */
+"Your week" = "Ваша неделя";
+"Nothing is due." = "Сроков нет.";
+"Nothing is due. Drag something here to do it today." = "На сегодня ничего нет. Перетащите сюда то, что хотите сделать.";
+"New work item due this day" = "Новая задача на этот день";
+"New work item due %@" = "Новая задача, срок: %@";
+"Nothing else is in progress." = "Больше ничего нет в работе.";
+"Nothing is waiting in To Do." = "К выполнению ничего нет.";
+"late %@" = "просрочена %@";
+
+/* IconPicker */
+"Emoji" = "Эмодзи";
+"Icon" = "Значок";
+"Remove the icon" = "Убрать значок";
+"Search" = "Поиск";
+"Smileys & People" = "Смайлики и люди";
+"Animals & Nature" = "Животные и природа";
+"Food & Drink" = "Еда и напитки";
+"Activity" = "Активность";
+"Travel & Places" = "Путешествия и места";
+"Objects" = "Предметы";
+"Symbols" = "Символы";
+"Flags" = "Флаги";
+"flag" = "флаг flag";
+
+/* Localization */
+"Same as the Mac" = "Как на Mac";
+
+/* LockScreen */
+"Opening…" = "Открытие…";
+"Set a New Password" = "Задайте новый пароль";
+"OpenBoard Is Locked" = "OpenBoard заблокирован";
+"Password" = "Пароль";
+"Forgot Password…" = "Забыли пароль?";
+"Touch ID" = "Touch ID";
+"Unlock" = "Разблокировать";
+"XXXX-XXXX-XXXX-…" = "XXXX-XXXX-XXXX-…";
+"Recovery key" = "Ключ восстановления";
+"New password" = "Новый пароль";
+"Repeat the password" = "Повторите пароль";
+"The passwords don’t match." = "Пароли не совпадают.";
+"Back" = "Назад";
+"Set Password" = "Задать пароль";
+
+/* ManageProjectsView */
+"In the sidebar" = "В боковой панели";
+"Archived" = "В архиве";
+"No projects." = "Проектов нет.";
+"Archive" = "Архивировать";
+"Archived projects show here." = "Здесь будут проекты из архива.";
+"Drag projects to change their order in the sidebar." = "Перетаскивайте проекты, чтобы изменить их порядок в боковой панели.";
+"Delete…" = "Удалить…";
+
+/* NewProjectPage */
+"Each project gets its own page, colors, and task ids." = "У каждого проекта своя страница, цвета и номера задач.";
+"Icon and color" = "Значок и цвет";
+"Project name" = "Название проекта";
+"Tasks show as %@-1" = "Номера задач: %@-1";
+"Key" = "Ключ";
+"Choose a Theme…" = "Выбрать тему…";
+"Cancel (Escape)" = "Отменить (Escape)";
+"Create Project" = "Создать проект";
+"New Project (⇧⌘N)" = "Новый проект (⇧⌘N)";
+
+/* NewTaskSheet */
+"New work item" = "Новая задача";
+"Add a description…" = "Добавьте описание…";
+"Title" = "Название";
+"Priority" = "Приоритет";
+"Status" = "Статус";
+"No labels in this project" = "В этом проекте нет меток";
+"Due date" = "Срок";
+"In two weeks" = "Через две недели";
+"No due date" = "Без срока";
+"Module" = "Модуль";
+"No module" = "Без модуля";
+"Create more" = "Создать ещё";
+"Create" = "Создать";
+"Save (⌘↩)" = "Сохранить (⌘↩)";
+"Create (⌘↩)" = "Создать (⌘↩)";
+
+/* OpenBoardApp */
+"OpenBoard" = "OpenBoard";
+"Can’t Open Your Data" = "Не удаётся открыть ваши данные";
+"Quit without saving the recovery key?" = "Завершить, не сохранив ключ восстановления?";
+"It can’t be shown again. If you forget the password, your data can’t be opened." = "Показать его ещё раз нельзя. Если вы забудете пароль, открыть данные не получится.";
+"Quit Anyway" = "Всё равно завершить";
+
+/* OverviewMapPage */
+"Where everything is" = "Где что находится";
+"With modules, like Launch or Blog, every part of the project gets its own row." = "С модулями, например «Запуск» или «Блог», у каждой части проекта будет своя строка.";
+"%lld more" = "ещё %lld";
+"Late %@" = "Просрочено %@";
+
+/* OverviewStoryPage */
+"Some day" = "Когда-нибудь";
+"Show 1 earlier day" = "Показать ещё 1 день раньше";
+"Nothing is planned for today." = "На сегодня ничего не запланировано.";
+"due %@" = "срок: %@";
+
+/* OverviewTilesPage */
+"One thing to do, not done yet." = "Одна задача, ещё не сделана.";
+"The one thing here is done." = "Единственная задача здесь готова.";
+"One is late." = "Одна просрочена.";
+"All work items" = "Все задачи";
+"Pictures, shapes, and colors of the tiles" = "Картинки, формы и цвета плиток";
+"%lld in progress" = "%lld в работе";
+"%lld to do" = "%lld к выполнению";
+"%lld in the backlog" = "%lld в бэклоге";
+"Customize" = "Настроить";
+"Coming up" = "Скоро";
+"Finished lately" = "Недавно готовы";
+"Group the work into parts, like Launch or Blog." = "Разбейте работу на части, например «Запуск» или «Блог».";
+"%lld of %lld" = "%1$lld из %2$lld";
+"Mark work that belongs together, like Design." = "Отметьте связанные задачи, например «Дизайн».";
+"Add Labels…" = "Добавить метки…";
+"done" = "готова";
+
+/* PaletteCommands */
+"create add task issue" = "создать добавить задача create add task issue";
+"create add space" = "создать добавить пространство create add space";
+"Go to Home" = "Перейти на Главную";
+"list switch go projects" = "список переключить перейти проекты list switch go projects";
+"archive restore reorder" = "архив вернуть порядок archive restore reorder";
+"toggle border window" = "граница окно переключить toggle border window";
+"sync integration settings" = "синхронизация интеграция настройки sync integration settings";
+"password security" = "пароль безопасность password security";
+"sync now" = "синхронизировать сейчас sync now";
+"Home Page: %@" = "Главная страница: %@";
+"today overview dashboard layout" = "сегодня обзор вид today overview dashboard layout";
+"Edit Theme of %@…" = "Изменить тему проекта «%@»…";
+"color colour gradient grain" = "цвет градиент зерно color colour gradient grain";
+"Change Icon of %@…" = "Изменить значок проекта «%@»…";
+"emoji symbol" = "эмодзи символ emoji symbol";
+"Rename %@" = "Переименовать %@";
+"Project Settings for %@…" = "Настройки проекта «%@»…";
+"key labels" = "ключ метки key labels";
+"New Module in %@…" = "Новый модуль в «%@»…";
+"Archived Work Items in %@…" = "Архив задач «%@»…";
+"Archive %@" = "Архивировать %@";
+"Overview: %@" = "Обзор: %@";
+"progress project layout" = "прогресс проект вид progress project layout";
+"Go to %@" = "Перейти: %@";
+"Show Work Items as %@" = "Показать задачи: %@";
+"board view layout" = "доска вид список board view layout";
+"lane column board collapse hide show" = "колонка доска скрыть показать lane column board collapse hide show";
+"Swimlanes: %@" = "Дорожки: %@";
+"board group rows" = "доска группировка строки board group rows";
+"Switch to %@" = "Перейти к проекту «%@»";
+"title task" = "название задача title task";
+"Add Link to %@…" = "Добавить связь к %@…";
+"blocks relates evidence dependency" = "блокирует связана подтверждение зависимость blocks relates evidence dependency";
+"Attach File to %@…" = "Прикрепить файл к %@…";
+"attachment upload add file" = "вложение загрузить добавить файл attachment upload add file";
+"Mark %@ as Done" = "Отметить %@ как готовую";
+"complete finish close" = "завершить закончить закрыть complete finish close";
+"Unpin %@ from Sidebar" = "Открепить %@ от боковой панели";
+"Pin %@ to Sidebar" = "Закрепить %@ в боковой панели";
+"hide remove task" = "скрыть убрать задача hide remove task";
+"Delete %@…" = "Удалить %@…";
+"remove task" = "убрать задача remove task";
+"Release %@ from %@" = "Забрать %1$@ у агента %2$@";
+"agent claim unclaim" = "агент освободить agent claim unclaim";
+"Move %@ to %@" = "Переместить %1$@ в «%2$@»";
+"status lane" = "статус колонка status lane";
+"Set %@ Priority to %@" = "Приоритет %1$@: %2$@";
+"urgent important" = "срочно важно urgent important";
+"toggle" = "переключить toggle";
+"project" = "проект project";
+"create" = "создать create";
+"restore" = "вернуть восстановить restore";
+"task" = "задача task";
+
+/* Pins */
+"Unpin from Sidebar" = "Открепить от боковой панели";
+"Pin to Sidebar" = "Закрепить в боковой панели";
+"Pinned" = "Закреплённое";
+"Show %@" = "Показать «%@»";
+"Hide %@" = "Скрыть «%@»";
+
+/* PlanningViews */
+"Nothing Here Yet" = "Здесь пока ничего нет";
+"Add the first work item, and this page shows how the project is going." = "Добавьте первую задачу, и здесь будет видно, как идёт проект.";
+"Overview style" = "Вид обзора";
+"Overview style: %@" = "Вид обзора: %@";
+"Due soon" = "Скоро срок";
+"Nothing due in the next 7 days." = "В ближайшие 7 дней сроков нет.";
+"Recently completed" = "Недавно завершены";
+"Nothing finished yet." = "Пока ничего не завершено.";
+"No description yet." = "Описания пока нет.";
+"open-count" = "Открыто";
+"%@ done" = "%@ готово";
+"No labels yet." = "Меток пока нет.";
+"No modules yet." = "Модулей пока нет.";
+"No Labels Yet" = "Меток пока нет";
+"Labels sort work across modules, like Bug, Design, or Docs." = "Метки объединяют задачи из разных модулей: «Ошибка», «Дизайн», «Документация».";
+"Add Labels" = "Добавить метки";
+"View on Board" = "Показать на доске";
+"No Modules Yet" = "Модулей пока нет";
+"A module groups related work, like an epic or a feature, so you can see how far it is." = "Модуль объединяет связанные задачи, как эпик или функция, и показывает, сколько уже сделано.";
+"New Module" = "Новый модуль";
+"No description." = "Без описания.";
+"Edit…" = "Изменить…";
+"Unarchive" = "Вернуть из архива";
+"Delete" = "Удалить";
+"Onboarding" = "Знакомство с продуктом";
+"What this module delivers" = "Что даст этот модуль";
+"Description" = "Описание";
+
+/* Presentation */
+"Yesterday" = "Вчера";
+"Backlog" = "Бэклог";
+"To Do" = "К выполнению";
+"In Progress" = "В работе";
+"1 task" = "1 задача";
+"1 feature" = "1 функция";
+"1 improvement" = "1 улучшение";
+"1 bug" = "1 ошибка";
+"That item no longer exists." = "Этого элемента больше нет.";
+"OpenBoard is locked." = "OpenBoard заблокирован.";
+"The file is encrypted. It needs the password or the recovery key it was made with." = "Файл зашифрован. Нужен пароль или ключ восстановления, с которым он был создан.";
+"1 item" = "1 задача";
+"1 project" = "1 проект";
+
+/* ProjectConnectors */
+"Off for this project" = "Выключен для этого проекта";
+"Connector: %@" = "Коннектор: %@";
+"%@ itself is off: turn it on in Settings › Connectors." = "Сам коннектор «%@» выключен: включите его в «Настройки» › «Коннекторы».";
+
+/* ProjectList */
+"No projects match “%@”." = "Нет проектов по запросу «%@».";
+"Find a project" = "Найти проект";
+
+/* ProjectSettingsView */
+"Git repository" = "Репозиторий Git";
+"What this project is for" = "Для чего этот проект";
+"1 to 5 letters or digits, starting with a letter" = "От 1 до 5 букв или цифр, первая — буква";
+"Tasks show as %@-12" = "Номера задач: %@-12";
+"/path/to/repository" = "/путь/к/репозиторию";
+"Commit IDs resolve against this working tree. Git supplies the full hash and read-only committer timestamp." = "ID коммитов ищутся в этой рабочей копии. Полный хеш и время коммита берутся из Git, изменить их нельзя.";
+"Local path" = "Путь на диске";
+"Choose Folder…" = "Выбрать папку…";
+"Unlink" = "Отвязать";
+"Theme" = "Тема";
+"Opens beside the sidebar: colors, light or dark, intensity, and grain, shown live." = "Откроется рядом с боковой панелью: цвета, светлый или тёмный вид, насыщенность и зерно. Изменения видны сразу.";
+"New label" = "Новая метка";
+"Label" = "Метка";
+"Delete label" = "Удалить метку";
+"Label color" = "Цвет метки";
+
+/* ProjectView */
+"Edit Labels" = "Изменить метки";
+"Edit Project…" = "Изменить проект…";
+"Add work item (⌘N)" = "Добавить задачу (⌘N)";
+"Add work item" = "Добавить задачу";
+"Layout" = "Вид";
+"Layout: %@" = "Вид: %@";
+"Show all work items" = "Показать все задачи";
+"Turn off swimlanes" = "Выключить дорожки";
+"Layout, filters, and display" = "Вид, фильтры и отображение";
+"Board options" = "Параметры доски";
+"Display" = "Отображение";
+"%@ filter" = "Фильтр: %@";
+"Filter by %@" = "Фильтр: %@";
+"Any" = "Любой";
+"Clear filter" = "Сбросить фильтр";
+"Display options" = "Параметры отображения";
+"Show on cards" = "Показывать на карточках";
+"Backlog column" = "Колонка бэклога";
+"Density" = "Плотность";
+"Done lanes show" = "Показывать готовые";
+"Add a work item to %@" = "Добавить задачу в «%@»";
+"Double-click to rename" = "Дважды нажмите, чтобы переименовать";
+"%@ (on)" = "%@ (включено)";
+
+/* SearchPalette */
+"Type to search." = "Начните вводить запрос.";
+"Search or run a command" = "Поиск или команда";
+"Clear" = "Очистить";
+"Work items" = "Задачи";
+"Actions" = "Действия";
+"Settings" = "Настройки";
+"Searches all projects and settings · runs commands" = "Ищет по всем проектам и настройкам · выполняет команды";
+"Move" = "Выбор";
+"Close" = "Закрыть";
+
+/* SecuritySettings */
+"Turn On…" = "Включить…";
+"Encrypts your projects, tasks, attached files, and backups on this Mac and asks for a password to open them." = "Шифрует проекты, задачи, прикреплённые файлы и резервные копии на этом Mac и спрашивает пароль, чтобы их открыть.";
+"Your data, attached files, and backups are encrypted. A file you open from OpenBoard is copied unencrypted until the app locks. What Time Machine or another program saved earlier stays as it was." = "Ваши данные, прикреплённые файлы и резервные копии зашифрованы. Файл, открытый из OpenBoard, хранится незашифрованной копией, пока приложение не заблокируется. То, что раньше сохранили Time Machine или другие программы, остаётся как было.";
+"Delete the unencrypted copies?" = "Удалить незашифрованные копии?";
+"Change Password…" = "Изменить пароль…";
+"Turn Off…" = "Выключить…";
+"Unencrypted copies" = "Незашифрованные копии";
+"From before protection was turned on. They open without the password." = "Сделаны до включения защиты. Открываются без пароля.";
+"Your encrypted data stays. This can’t be undone." = "Зашифрованные данные останутся. Это действие нельзя отменить.";
+"Lock now" = "Заблокировать сейчас";
+"Lock" = "Заблокировать";
+"Agents and the openboard command work only while OpenBoard is unlocked." = "Агенты и команда openboard работают, только пока OpenBoard разблокирован.";
+"They can’t get in now: %@" = "Сейчас у них нет доступа: %@";
+"Unlock with Touch ID" = "Разблокировать с Touch ID";
+"Protect Your Data" = "Защита данных";
+"Turn Off Protection" = "Выключить защиту";
+"Change Password" = "Изменить пароль";
+"Next you’ll get a recovery key. Without the password and the recovery key nobody can open your data, not even you." = "Дальше вы получите ключ восстановления. Без пароля и ключа восстановления открыть данные не сможет никто, даже вы.";
+"Your data, attached files, and backups will be stored unencrypted, and OpenBoard will open without a password." = "Данные, прикреплённые файлы и резервные копии будут храниться незашифрованными, а OpenBoard будет открываться без пароля.";
+"The recovery key stays the same." = "Ключ восстановления останется прежним.";
+"Current password" = "Текущий пароль";
+"New password (at least 8 characters)" = "Новый пароль (не менее 8 символов)";
+"Turn On" = "Включить";
+"Turn Off" = "Выключить";
+"Change" = "Изменить";
+"Save Your Recovery Key" = "Сохраните ключ восстановления";
+"It opens your data if you forget the password. It is shown only now, so write it down or keep it in a password manager." = "Он откроет ваши данные, если вы забудете пароль. Он показывается только сейчас: запишите его или сохраните в менеджере паролей.";
+"Your data is encrypted now. Unencrypted copies of it, your attached files, and your backups are still beside it, in case something looks wrong. Until you delete them, they can be read without the password." = "Ваши данные зашифрованы. Рядом пока остались незашифрованные копии данных, прикреплённых файлов и резервных копий — на случай, если что-то окажется не так. Пока вы их не удалите, их можно прочитать без пароля.";
+"I saved the recovery key" = "Ключ восстановления сохранён";
+"Show Copies in Finder" = "Показать копии в Finder";
+"Keep the Copies" = "Оставить копии";
+"Delete the Copies" = "Удалить копии";
+
+/* Settings */
+"Last viewed project" = "Последний открытый проект";
+"Top of the lane" = "В начало колонки";
+"Bottom of the lane" = "В конец колонки";
+"System" = "Системная";
+"Liquid Glass" = "Liquid Glass";
+"Day" = "День";
+"Week" = "Неделя";
+"Cards" = "Карточки";
+"Tiles" = "Плитки";
+"Map" = "Карта";
+"Story" = "История";
+"Rounded" = "Скруглённые";
+"Edge to edge" = "От края до края";
+"Comfortable" = "Просторная";
+"Compact" = "Компактная";
+"Keep frame" = "Оставить рамку";
+"Hide frame" = "Скрыть рамку";
+"Last 7 days" = "За 7 дней";
+"Last 30 days" = "За 30 дней";
+"All tasks" = "Все задачи";
+"When" = "Срок";
+"Kanban" = "Канбан";
+"List" = "Список";
+
+/* SettingsCatalog */
+"General" = "Основные";
+"Appearance" = "Оформление";
+"Sidebar" = "Боковая панель";
+"Data" = "Данные";
+"Security" = "Безопасность";
+"Connectors" = "Коннекторы";
+"Page frame" = "Рамка страницы";
+"App icon" = "Значок приложения";
+"Open at launch" = "При запуске открывать";
+"start startup open" = "старт запуск открыть start startup open";
+"Add new tasks to the" = "Добавлять новые задачи";
+"new work item task position order" = "новая задача место порядок new work item task position order";
+"Open commits in" = "Открывать коммиты в";
+"git repository github gitnav viewer" = "репозиторий просмотр git repository github gitnav viewer";
+"Ask before deleting tasks" = "Спрашивать перед удалением задач";
+"confirm delete warning alert" = "подтверждение удалить предупреждение confirm delete warning alert";
+"Language" = "Язык";
+"translation locale english russian русский язык" = "перевод английский translation locale english russian русский язык";
+"appearance mode dark light night system" = "оформление режим тёмная светлая ночь appearance mode dark light night system";
+"Accent color" = "Цвет акцента";
+"colour tint highlight" = "оттенок выделение colour tint highlight";
+"Interface style" = "Стиль интерфейса";
+"buttons panels glass solid transparent" = "кнопки панели стекло прозрачность buttons panels glass solid transparent";
+"start overview dashboard today layout" = "старт обзор сегодня вид start overview dashboard today layout";
+"Project overview" = "Обзор проекта";
+"progress timeline modules layout" = "прогресс история модули вид progress timeline modules layout";
+"Shapes on Home and Overview" = "Формы на Главной и в обзоре";
+"corners round curved full bleed" = "углы скругление край corners round curved full bleed";
+"Card density" = "Плотность карточек";
+"spacing size" = "отступы размер spacing size";
+"Frame around the page" = "Рамка вокруг страницы";
+"border inset window show hide" = "граница отступ окно показать скрыть border inset window show hide";
+"Frame width" = "Ширина рамки";
+"border margin inset size" = "граница поле отступ размер border margin inset size";
+"Page corners" = "Углы страницы";
+"corner radius rounded round" = "радиус скругление corner radius rounded round";
+"In full screen" = "В полноэкранном режиме";
+"Show the hidden sidebar when pointing at the left edge" = "Показывать скрытую боковую панель, если навести указатель на левый край";
+"peek hover auto hide reveal mouse" = "навести автоматически скрыть мышь peek hover auto hide reveal mouse";
+"Project theme" = "Тема проекта";
+"color colour tint gradient" = "цвет оттенок градиент color colour tint gradient";
+"Switch projects with a two-finger swipe or the mouse's back and forward buttons" = "Переключать проекты смахиванием двумя пальцами или кнопками мыши «Назад» и «Вперёд»";
+"trackpad gesture space mouse button back forward" = "трекпад жест мышь trackpad gesture space mouse button back forward";
+"Show modules and labels" = "Показывать модули и метки";
+"planning hide" = "планирование скрыть planning hide";
+"card style glass solid transparent" = "карточка стиль стекло прозрачность card style glass solid transparent";
+"Type and ID" = "Тип и номер";
+"card identifier kind" = "карточка номер card identifier kind";
+"card" = "карточка card";
+"card tags" = "карточка теги card tags";
+"card deadline" = "карточка дедлайн card deadline";
+"Show the Backlog as the first Kanban column" = "Показывать бэклог первой колонкой канбана";
+"lane hide" = "колонка скрыть lane hide";
+"finished completed hide old" = "завершённые скрыть старые finished completed hide old";
+"group row kanban" = "группировка строка канбан group row kanban";
+"Data file" = "Файл данных";
+"location path folder sqlite database storage show in finder" = "место путь папка база хранилище показать location path folder sqlite database storage show in finder";
+"Back up automatically every day" = "Создавать резервную копию каждый день";
+"backup daily" = "резервная копия ежедневно backup daily";
+"Include attachments in backups" = "Добавлять вложения в резервные копии";
+"attached files images copy restore" = "прикреплённые файлы картинки копия восстановить attached files images copy restore";
+"Last backup" = "Последняя резервная копия";
+"back up now backups show restore" = "резервная копия сейчас показать восстановить back up now backups show restore";
+"Import and export" = "Импорт и экспорт";
+"json move copy another mac migrate" = "перенести копия другой mac json move copy another mac migrate";
+"Protect with a password" = "Защитить паролем";
+"encrypt encryption lock security recovery key change turn off" = "шифрование блокировка безопасность ключ восстановления изменить выключить encrypt encryption lock security recovery key change turn off";
+"fingerprint biometrics" = "отпечаток палец биометрия fingerprint biometrics";
+"Lock when the Mac isn’t used" = "Блокировать, если Mac не используется";
+"auto idle timeout minutes" = "автоматически простой минуты auto idle timeout minutes";
+"Lock when the Mac goes to sleep" = "Блокировать, когда Mac засыпает";
+"auto lid close" = "автоматически крышка сон auto lid close";
+"Look" = "Тема значка";
+"dock icon" = "значок док dock icon";
+"dock style" = "значок док стиль dock style";
+"%@ Settings" = "Настройки: %@";
+"preferences" = "параметры настройки preferences";
+"fullscreen" = "полноэкранный режим fullscreen";
+
+/* SettingsView */
+"Search Settings" = "Поиск по настройкам";
+"Close Settings" = "Закрыть настройки";
+"Quit and Reopen" = "Перезапустить";
+"OpenBoard changes its language when it opens again." = "OpenBoard сменит язык после перезапуска.";
+"Each project has its own color, gradient, intensity, and grain in Project Settings. Pin tasks and modules to a project's page from their menus, and click a section title to fold it. Click a project's dot at the bottom of the sidebar, press ⌥⌘← or ⌥⌘→, or ⌃1 to ⌃9 to switch." = "Цвет, градиент, насыщенность и зерно у каждого проекта свои, они задаются в настройках проекта. Закрепляйте задачи и модули на странице проекта через их меню; чтобы свернуть раздел, нажмите его заголовок. Переключайтесь точками внизу боковой панели, клавишами ⌥⌘← и ⌥⌘→ или от ⌃1 до ⌃9.";
+"Use the system accent color" = "Использовать системный цвет акцента";
+"%lld pt" = "%lld пт";
+"The page sits on a rounded card with the project’s theme around it. ⌥⌘F turns the frame on or off." = "Страница лежит на скруглённой карточке, вокруг неё — тема проекта. ⌥⌘F включает и выключает рамку.";
+"The Dock icon changes right away and keeps its look in light and dark mode. Finder picks it up on the next build." = "Значок в Dock меняется сразу и одинаков в светлом и тёмном режиме. В Finder он обновится при следующей сборке.";
+"Liquid Glass cards let the project's theme show through the board." = "Сквозь карточки Liquid Glass видна тема проекта.";
+"Older finished tasks stay in your data and in exports; they are only hidden from the board." = "Старые готовые задачи остаются в данных и в экспорте, они только скрыты с доски.";
+"Show Backups" = "Показать копии";
+"Back Up Now" = "Создать копию";
+"Move your data to another Mac or keep a copy anywhere." = "Перенесите данные на другой Mac или храните копию где угодно.";
+"Also copies your attached files to the Backups folder, so importing a backup brings back files you deleted. The copy of a deleted file is kept until the last backup that includes it is removed." = "Прикреплённые файлы тоже копируются в папку Backups, поэтому импорт резервной копии вернёт удалённые файлы. Копия удалённого файла хранится, пока не удалена последняя резервная копия, в которую он входит.";
+"More information" = "Подробнее";
+
+/* SidebarView */
+"No Projects" = "Нет проектов";
+"Projects show here one at a time." = "Проекты показываются здесь по одному.";
+"Search work items and projects (⌘K)" = "Поиск задач и проектов (⌘K)";
+"⌘K" = "⌘K";
+
+/* SpaceBar */
+"All Projects (⌘P)" = "Все проекты (⌘P)";
+
+/* SpaceTheme */
+"Sidebar and window" = "Боковая панель и окно";
+"Sidebar only" = "Только боковая панель";
+
+/* TaskAttachmentsSection */
+"Attachments" = "Вложения";
+"Attach File… (⇧⌘A)" = "Прикрепить файл… (⇧⌘A)";
+"Attach File" = "Прикрепить файл";
+"Drop to attach" = "Отпустите, чтобы прикрепить";
+"Drop files here or click + to attach" = "Перетащите файлы сюда или нажмите +";
+"The file is missing from the attachments folder." = "Файла нет в папке вложений.";
+"Missing file · %@" = "Файл отсутствует · %@";
+"Unavailable · %@" = "Недоступен · %@";
+"Show %@ in Finder" = "Показать «%@» в Finder";
+"Remove attachment" = "Удалить вложение";
+"Remove %@" = "Удалить «%@»";
+"Copy Path" = "Скопировать путь";
+"Remove Attachment" = "Удалить вложение";
+
+/* TaskCommitFields */
+"Completed" = "Завершена";
+"Commit ID" = "ID коммита";
+"Committed" = "Дата коммита";
+"Open commit — %@" = "Открыть коммит — %@";
+"No commit linked" = "Коммит не привязан";
+"Add commit…" = "Добавить…";
+"Commit ID; click to copy full hash" = "ID коммита; нажмите, чтобы скопировать полный хеш";
+"Click to copy the full hash. Right-click to change the commit." = "Нажмите, чтобы скопировать полный хеш. Чтобы изменить коммит, нажмите правой кнопкой.";
+"Change Commit…" = "Изменить коммит…";
+"Unlink Commit" = "Отвязать коммит";
+
+/* TaskDetailView */
+"Details" = "Сведения";
+"History" = "История";
+"Open in a Larger Window (⌘O)" = "Открыть в большом окне (⌘O)";
+"Close (Escape)" = "Закрыть (Escape)";
+"Agent" = "Агент";
+"%@ · Idle" = "%@ · простаивает";
+"Held by %@. Release it so another agent can claim it." = "Задачу держит %@. Заберите её, чтобы её мог взять другой агент.";
+"Last held by %@" = "Последним держал: %@";
+"Add notes…" = "Добавьте заметки…";
+"Notes" = "Заметки";
+"Release from %@" = "Забрать у %@";
+"Copy ID" = "Скопировать номер";
+"Add or remove labels" = "Добавить или убрать метки";
+"Manage Labels…" = "Управление метками…";
+"Edits to this work item show here." = "Здесь будут изменения этой задачи.";
+"No Changes Yet" = "Изменений пока нет";
+"In %@" = "В «%@»";
+"Bring this work item back" = "Вернуть эту задачу";
+"Revert the change" = "Отменить изменение";
+"synced" = "синхронизировано";
+"not applied: a newer edit won" = "не применено: есть более новое изменение";
+"refused" = "отклонено";
+"renumbered" = "изменён номер";
+"Links" = "Связи";
+"Add Link… (⌘L)" = "Добавить связь… (⌘L)";
+"Add Link" = "Добавить связь";
+"Blocks" = "Блокирует";
+"Blocked by" = "Ждёт";
+"Relates to" = "Связана с";
+"Evidence" = "Подтверждение";
+"Remove link" = "Удалить связь";
+"Linked" = "Внешние связи";
+"Tied by %@" = "Связал коннектор %@";
+"Copy %@" = "Скопировать %@";
+"Copy Link" = "Скопировать ссылку";
+
+/* TaskParts */
+"Blocked by an unfinished work item" = "Ждёт незавершённую задачу";
+"Task title" = "Название задачи";
+
+/* TaskTile */
+"Pictures" = "Картинки";
+"One Color" = "Один цвет";
+"tile-colors.clear" = "Ясная";
+"Bauhaus" = "Баухаус";
+"Candy" = "Конфеты";
+"Forest" = "Лес";
+"Sunset" = "Закат";
+"Soft" = "Мягкая";
+
+/* Theme */
+"Urgent" = "Срочный";
+"High" = "Высокий";
+"Medium" = "Средний";
+"Low" = "Низкий";
+"No priority" = "Без приоритета";
+"Feature" = "Функция";
+"Improvement" = "Улучшение";
+"Bug" = "Ошибка";
+"Urgent priority" = "Срочный приоритет";
+"High priority" = "Высокий приоритет";
+"Medium priority" = "Средний приоритет";
+"Low priority" = "Низкий приоритет";
+"Working" = "Работает";
+"Idle" = "Простаивает";
+"tasks" = "задачи";
+"features" = "функции";
+"improvements" = "улучшения";
+"bugs" = "ошибки";
+"Agent %@, %@" = "Агент %1$@, %2$@";
+"No Due Date" = "Без срока";
+
+/* ThemeEditor */
+"Sidebar transparency: left lets the desktop show through, right is solid" = "Прозрачность боковой панели: слева просвечивает рабочий стол, справа она непрозрачная";
+"Grain" = "Зерно";
+"Color %lld" = "Цвет %lld";
+"Remove the selected color" = "Удалить выбранный цвет";
+"Add a color (up to three)" = "Добавить цвет (до трёх)";
+"Vivid" = "Яркие";
+"Pastel" = "Пастельные";
+"Neutral" = "Нейтральные";
+"%@ colors, page %lld of %lld" = "Цвета: %1$@, страница %2$lld из %3$lld";
+"Previous colors" = "Предыдущие цвета";
+"No color" = "Без цвета";
+"More colors" = "Другие цвета";
+"Opacity" = "Непрозрачность";
+
+/* TileLookEditor */
+"On the tiles" = "На плитках";
+"Color by" = "Раскраска";
+"Change how %@ look" = "Изменить вид: %@";
+"Each type has its own shape, turned a little differently from one item to the next." = "У каждого типа своя фигура, немного повёрнутая от задачи к задаче.";
+"This project has no modules, so its tiles keep the colors of their type." = "В этом проекте нет модулей, поэтому плитки окрашены по типу.";
+"Every module has a shade near the project's color." = "У каждого модуля свой оттенок, близкий к цвету проекта.";
+"Color of %@" = "Цвет: %@";
+"%@ colors" = "Цвета: %@";
+"Color of every tile" = "Цвет всех плиток";
+"Use Each Project's Own Color" = "Использовать цвет проекта";
+"Pictures of %@. Choose one, or several that take turns." = "Картинки: %@. Выберите одну или несколько, они будут чередоваться.";
+"%@ picture" = "Картинка: %@";
+"Hue" = "Тон";
+"Shade" = "Оттенок";
+
+/* Markdown */
+"project space" = "проект пространство project space";
+"Solid" = "Сплошной цвет";
+"Copy code" = "Скопировать код";

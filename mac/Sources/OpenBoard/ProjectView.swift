@@ -350,7 +350,7 @@ private struct FilterControls: View {
     }
 
     private var kinds: some View {
-        filter("Type", symbol: "square.grid.2x2", isActive: !model.kindFilter.isEmpty, clear: {
+        filter(String(localized: "Type"), symbol: "square.grid.2x2", isActive: !model.kindFilter.isEmpty, clear: {
             model.kindFilter = []
         }) {
             ForEach(TaskKind.all, id: \.self) { kind in
@@ -360,7 +360,7 @@ private struct FilterControls: View {
     }
 
     private var priorities: some View {
-        filter("Priority", symbol: "cellularbars", isActive: !model.priorityFilter.isEmpty, clear: {
+        filter(String(localized: "Priority"), symbol: "cellularbars", isActive: !model.priorityFilter.isEmpty, clear: {
             model.priorityFilter = []
         }) {
             ForEach(Priority.all, id: \.self) { priority in
@@ -370,7 +370,7 @@ private struct FilterControls: View {
     }
 
     private var labels: some View {
-        filter("Labels", symbol: "tag", isActive: !model.labelFilter.isEmpty, clear: {
+        filter(String(localized: "Labels"), symbol: "tag", isActive: !model.labelFilter.isEmpty, clear: {
             model.labelFilter = []
         }) {
             ForEach(model.labels, id: \.id) { label in
@@ -381,7 +381,7 @@ private struct FilterControls: View {
     }
 
     private var modules: some View {
-        filter("Module", symbol: "shippingbox", isActive: model.moduleFilter != nil, clear: {
+        filter(String(localized: "Module"), symbol: "shippingbox", isActive: model.moduleFilter != nil, clear: {
             model.moduleFilter = nil
         }) {
             Picker("Module", selection: $model.moduleFilter) {
@@ -417,7 +417,7 @@ private struct FilterControls: View {
                     .frame(height: 28)
                     .contentShape(Rectangle())
             } else {
-                Label(isActive ? "\(title) (on)" : title, systemImage: symbol)
+                Label(isActive ? String(localized: "\(title) (on)") : title, systemImage: symbol)
             }
         }
         if isRow {

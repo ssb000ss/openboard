@@ -53,15 +53,15 @@ struct HomeFocusPage: View {
     }
 
     private static var date: String {
-        Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)).sentenceCased
     }
 
     private func reason(_ task: TaskItem) -> String {
-        if agenda.late.contains(where: { $0.id == task.id }), let since = HomeAgenda.dueNote(task) { return "Late \(since)." }
-        if agenda.today.contains(where: { $0.id == task.id }) { return "Due today." }
-        if task.status == .doing { return "You have started this." }
-        if let due = HomeAgenda.dueNote(task), agenda.week.contains(where: { $0.id == task.id }) { return "Due \(due == "tomorrow" ? due : "on \(due)")." }
-        return "Next on your list."
+        if agenda.late.contains(where: { $0.id == task.id }), let since = HomeAgenda.dueNote(task) { return String(localized: "Late \(since).") }
+        if agenda.today.contains(where: { $0.id == task.id }) { return String(localized: "Due today.") }
+        if task.status == .doing { return String(localized: "You have started this.") }
+        if let due = HomeAgenda.dueNote(task), agenda.week.contains(where: { $0.id == task.id }) { return task.dueDate == Day.string(daysFromToday: 1) ? String(localized: "Due tomorrow.") : String(localized: "Due on \(due).") }
+        return String(localized: "Next on your list.")
     }
 
     private func hero(_ task: TaskItem) -> some View {
@@ -81,7 +81,7 @@ struct HomeFocusPage: View {
                 if let project {
                     HStack(spacing: 5) {
                         ProjectTile(icon: project.icon, size: 20)
-                        Text([project.name, task.priority == .noPriority ? nil : task.priority.title + (task.priority == .urgent ? "" : " priority")]
+                        Text([project.name, task.priority == .noPriority ? nil : task.priority == .urgent ? task.priority.title : task.priority.phrase]
                             .compactMap(\.self).joined(separator: ", "))
                     }
                     .opacity(0.92)

@@ -64,52 +64,87 @@ struct HomeAgenda {
     /// "One thing is late and two are due today. Claude is working on “Write the About page”."
     var summary: String {
         let dates = switch (late.count, today.count) {
-        case (0, 0) where queue.isEmpty: "Nothing is left to do."
+        case (0, 0) where queue.isEmpty: String(localized: "Nothing is left to do.")
         case (0, 0) where !started.isEmpty:
-            "Nothing is due today, and \(Self.things(started.count).prefix(1).lowercased())\(Self.things(started.count).dropFirst()) in progress."
-        case (0, 0): "Nothing is late and nothing is due today."
-        case (0, let due): "\(Self.things(due)) due today."
-        case (let late, 0): "\(Self.things(late)) late, and nothing is due today."
-        case (let late, let due): "\(Self.things(late)) late and \(Self.count(due)) \(due == 1 ? "is" : "are") due today."
+            started.count == 1 ? String(localized: "Nothing is due today, and one thing is in progress.")
+                : String(localized: "Nothing is due today, and \(started.count) things are in progress.")
+        case (0, 0): String(localized: "Nothing is late and nothing is due today.")
+        case (0, 1): String(localized: "One thing is due today.")
+        case (0, let due): String(localized: "\(due) things are due today.")
+        case (1, 0): String(localized: "One thing is late, and nothing is due today.")
+        case (let late, 0): String(localized: "\(late) things are late, and nothing is due today.")
+        case (1, 1): String(localized: "One thing is late and one is due today.")
+        case (1, let due): String(localized: "One thing is late and \(due) are due today.")
+        case (let late, 1): String(localized: "\(late) things are late and one is due today.")
+        case (let late, let due): String(localized: "\(late) things are late and \(due) are due today.")
         }
-        let held = queue.filter { $0.agentSession == .working }
-        guard let first = held.first else { return dates }
-        return dates + (held.count == 1
-            ? " \(Self.name(ofAgentOn: first)) is working on “\(first.title)”."
-            : " Agents are working on \(Self.count(held.count)) things.")
+        return [Self.spelled(dates), Self.agentSentence(queue)].compactMap(\.self).joined(separator: " ")
     }
 
-    private static func things(_ count: Int) -> String {
-        let words = "\(self.count(count)) \(count == 1 ? "thing is" : "things are")"
-        return words.prefix(1).uppercased() + words.dropFirst()
+    /// What agents are doing now: "Claude is working on “Write the About page”."
+    static func agentSentence(_ tasks: [TaskItem]) -> String? {
+        let held = tasks.filter { $0.agentSession == .working }
+        guard let first = held.first else { return nil }
+        return held.count == 1 ? String(localized: "\(name(ofAgentOn: first)) is working on “\(first.title)”.")
+            : spelled(String(localized: "Agents are working on \(held.count) things."))
     }
 
-    static func count(_ count: Int) -> String {
+    /// Small numbers as words, as English text has them: "Two things are late and three are due today."
+    /// Russian keeps the digits, since its number words change with the sentence.
+    static func spelled(_ sentence: String) -> String {
+        guard !AppLanguage.isRussian else { return sentence }
         let words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
-        return words.indices.contains(count) ? words[count] : "\(count)"
+        let text = sentence.split(separator: " ", omittingEmptySubsequences: false)
+            .map { part in Int(part).flatMap { words.indices.contains($0) ? words[$0] : nil } ?? String(part) }
+            .joined(separator: " ")
+        return text.prefix(1).uppercased() + text.dropFirst()
     }
 
     static func name(ofAgentOn task: TaskItem) -> String {
-        task.agent.isEmpty ? "An agent" : task.agent.prefix(1).uppercased() + task.agent.dropFirst()
+        task.agent.isEmpty ? String(localized: "An agent") : task.agent.prefix(1).uppercased() + task.agent.dropFirst()
     }
 
     /// Who holds it, in a few words; `nil` when nobody does.
     static func agentNote(_ task: TaskItem) -> String? {
         switch task.agentSession {
-        case .working: "\(name(ofAgentOn: task)) is on it"
-        case .blocked: "\(name(ofAgentOn: task)) is stuck"
+        case .working: String(localized: "\(name(ofAgentOn: task)) is on it")
+        case .blocked: String(localized: "\(name(ofAgentOn: task)) is stuck")
         default: nil
         }
     }
 
     /// When it is due, in words that fit its group: "since Friday", "tomorrow", "Wednesday", "12 Jan".
     static func dueNote(_ task: TaskItem) -> String? {
+        guard let due = task.dueDate, let date = Day.date(from: due), due < Day.today else { return dueDay(task) }
+        if due == Day.string(daysFromToday: -1) { return String(localized: "since yesterday") }
+        guard isNear(due) else { return String(localized: "since \(Day.label(for: due))") }
+        return since(weekday: Calendar.current.component(.weekday, from: date))
+    }
+
+    /// Whole texts, since a weekday changes its form after "since" in other languages.
+    private static func since(weekday: Int) -> String {
+        switch weekday {
+        case 1: String(localized: "since Sunday")
+        case 2: String(localized: "since Monday")
+        case 3: String(localized: "since Tuesday")
+        case 4: String(localized: "since Wednesday")
+        case 5: String(localized: "since Thursday")
+        case 6: String(localized: "since Friday")
+        default: String(localized: "since Saturday")
+        }
+    }
+
+    /// Within a week, where a weekday says enough.
+    private static func isNear(_ due: String) -> Bool {
+        due > Day.string(daysFromToday: -7) && due <= Day.string(daysFromToday: 6)
+    }
+
+    /// The day it is due: "yesterday", "tomorrow", "Friday", "12 Jan".
+    static func dueDay(_ task: TaskItem) -> String? {
         guard let due = task.dueDate, let date = Day.date(from: due) else { return nil }
-        if due == Day.today { return "today" }
-        if due == Day.string(daysFromToday: 1) { return "tomorrow" }
-        if due == Day.string(daysFromToday: -1) { return "since yesterday" }
-        let weekday = date.formatted(.dateTime.weekday(.wide))
-        if due < Day.today { return "since " + (due > Day.string(daysFromToday: -7) ? weekday : Day.label(for: due)) }
-        return due <= Day.string(daysFromToday: 6) ? weekday : Day.label(for: due)
+        if due == Day.today { return String(localized: "today") }
+        if due == Day.string(daysFromToday: 1) { return String(localized: "tomorrow") }
+        if due == Day.string(daysFromToday: -1) { return String(localized: "yesterday") }
+        return isNear(due) ? date.formatted(.dateTime.weekday(.wide)) : Day.label(for: due)
     }
 }

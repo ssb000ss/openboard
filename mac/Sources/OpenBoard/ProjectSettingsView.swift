@@ -210,7 +210,7 @@ struct ColorSwatches: View {
                         }
                 }
                 .buttonStyle(.plain)
-                .help(token.capitalized)
+                .help(Palette.title(token))
             }
         }
         .padding(.vertical, 4)

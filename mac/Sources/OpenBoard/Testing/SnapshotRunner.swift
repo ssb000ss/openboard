@@ -16,7 +16,9 @@ enum SnapshotRunner {
         let output = URL(fileURLWithPath: folder, isDirectory: true)
         try? FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
 
-        NSApp.activate()
+        // Only the pictures, behind other windows: the checks press keys and need the app in front.
+        let picturesOnly = ProcessInfo.processInfo.environment["APP_SNAPSHOT_PICTURES"] == "1"
+        if !picturesOnly { NSApp.activate() }
         try? await Task.sleep(for: .milliseconds(800))
         guard let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) else {
             log("SNAPSHOT no window")
@@ -25,7 +27,7 @@ enum SnapshotRunner {
         window.setContentSize(NSSize(width: 1500, height: 900))
         // Liquid Glass doesn't show in a cached window image, so the shots use solid cards.
         model.defaults.set(SurfaceStyle.solid.rawValue, forKey: SettingKey.cardStyle)
-        window.makeKeyAndOrderFront(nil)
+        if !picturesOnly { window.makeKeyAndOrderFront(nil) }
 
         try? await Task.sleep(for: .milliseconds(300))
         logLights(window, "at launch")
@@ -104,6 +106,18 @@ enum SnapshotRunner {
             NSApp.terminate(nil)
             return
         }
+        if picturesOnly {
+            model.clearFilters()
+            model.isSearching = false
+            model.dragging = nil
+            await captureProjectSheets(model: model, window: window, output: output)
+            await openSettings()
+            if let settings = settingsWindow(besides: window) {
+                await captureSettings(settings, model: model, output: output)
+            }
+            log("SNAPSHOT done \(output.path)")
+            exit(failures == 0 ? 0 : 1)
+        }
         // Switching light and dark makes AppKit lay out the title bar again; the lights must stay put.
         logLights(window, "after light and dark")
         model.clearFilters()
@@ -128,6 +142,27 @@ enum SnapshotRunner {
         await checkItemLinks(model: model, window: window, output: output)
 
         await setUpConnectors(model: model, window: window, output: output)
+        await captureProjectSheets(model: model, window: window, output: output)
+        if !model.projects.isEmpty {
+            await checkLabelSettings(model: model, window: window, output: output)
+        }
+
+        await checkBackups(model: model)
+        await checkSettingsSearch(model: model, window: window, output: output)
+        await openSettings()
+        if let settings = settingsWindow(besides: window) {
+            await captureSettings(settings, model: model, output: output)
+            await checkInfoTip(model: model, window: window, output: output)
+            await checkSettingsWindowSearch(model: model, settings: settings, output: output)
+        } else {
+            log("SNAPSHOT no settings window")
+        }
+        log("SNAPSHOT done \(output.path)")
+        exit(failures == 0 ? 0 : 1)
+    }
+
+    /// The New Work Item and Project Settings sheets of the first project.
+    private static func captureProjectSheets(model: AppModel, window: NSWindow, output: URL) async {
         if let project = model.projects.first {
             model.destination = .project(project.id)
             model.projectTab = .workItems
@@ -141,34 +176,29 @@ enum SnapshotRunner {
             } dismiss: {
                 model.projectBeingEdited = nil
             } name: { "project-settings-\($0)" }
-            await checkLabelSettings(model: model, window: window, output: output)
         }
+    }
 
-        await checkBackups(model: model)
-        await checkSettingsSearch(model: model, window: window, output: output)
-        await openSettings()
-        if let settings = NSApp.windows.first(where: { $0 !== window && $0.isVisible && $0.canBecomeKey }) {
-            for (mode, appearance) in modes {
-                NSApp.appearance = NSAppearance(named: appearance)
-                for tab in SettingsTab.allCases {
-                    model.defaults.set(tab.rawValue, forKey: SettingKey.settingsTab)
-                    try? await Task.sleep(for: .milliseconds(600))
-                    capture(settings, to: output.appending(path: "settings-\(tab.rawValue)-\(mode).png"))
-                }
-                // The Inbox row folded open: its own file (typed or chosen), project, and lane.
-                if model.connector(withID: "inbox") != nil {
-                    model.revealedSetting = SettingEntry.connectorID("inbox", "file")
-                    try? await Task.sleep(for: .milliseconds(900))
-                    capture(settings, to: output.appending(path: "settings-connector-inbox-\(mode).png"))
-                }
+    private static func settingsWindow(besides window: NSWindow) -> NSWindow? {
+        NSApp.windows.first { $0 !== window && $0.isVisible && $0.canBecomeKey }
+    }
+
+    /// Every pane of Settings.
+    private static func captureSettings(_ settings: NSWindow, model: AppModel, output: URL) async {
+        for (mode, appearance) in modes {
+            NSApp.appearance = NSAppearance(named: appearance)
+            for tab in SettingsTab.allCases {
+                model.defaults.set(tab.rawValue, forKey: SettingKey.settingsTab)
+                try? await Task.sleep(for: .milliseconds(600))
+                capture(settings, to: output.appending(path: "settings-\(tab.rawValue)-\(mode).png"))
             }
-            await checkInfoTip(model: model, window: window, output: output)
-            await checkSettingsWindowSearch(model: model, settings: settings, output: output)
-        } else {
-            log("SNAPSHOT no settings window")
+            // The Inbox row folded open: its own file (typed or chosen), project, and lane.
+            if model.connector(withID: "inbox") != nil {
+                model.revealedSetting = SettingEntry.connectorID("inbox", "file")
+                try? await Task.sleep(for: .milliseconds(900))
+                capture(settings, to: output.appending(path: "settings-connector-inbox-\(mode).png"))
+            }
         }
-        log("SNAPSHOT done \(output.path)")
-        exit(failures == 0 ? 0 : 1)
     }
 
     static func openSettings() async {

@@ -17,19 +17,19 @@ struct ProjectMenu: View {
 
     static func items(model: AppModel, project: Project) -> [Item?] {
         [
-            Item(title: "Change Icon…") { model.changeIcon(of: project) },
-            Item(title: "Rename") { model.beginRename(project) },
-            Item(title: "Edit Theme…") { model.editTheme(of: project) },
-            Item(title: "Project Settings…") { model.projectBeingEdited = project },
+            Item(title: String(localized: "Change Icon…")) { model.changeIcon(of: project) },
+            Item(title: String(localized: "Rename")) { model.beginRename(project) },
+            Item(title: String(localized: "Edit Theme…")) { model.editTheme(of: project) },
+            Item(title: String(localized: "Project Settings…")) { model.projectBeingEdited = project },
             nil,
-            Item(title: "New Module…") { model.newModule(in: project) },
+            Item(title: String(localized: "New Module…")) { model.newModule(in: project) },
             nil,
-            Item(title: "Export Project…") { DataTransfer.exportProject(project, from: model) },
-            Item(title: "Archived Work Items…") { model.archiveProjectID = project.id },
-            Item(title: "Manage Projects…") { model.isManagingProjects = true },
+            Item(title: String(localized: "Export Project…")) { DataTransfer.exportProject(project, from: model) },
+            Item(title: String(localized: "Archived Work Items…")) { model.archiveProjectID = project.id },
+            Item(title: String(localized: "Manage Projects…")) { model.isManagingProjects = true },
             nil,
-            Item(title: "Archive") { model.archiveProject(project) },
-            Item(title: "Delete…", isDestructive: true) { model.projectPendingDeletion = project },
+            Item(title: String(localized: "Archive")) { model.archiveProject(project) },
+            Item(title: String(localized: "Delete…"), isDestructive: true) { model.projectPendingDeletion = project },
         ]
     }
 
