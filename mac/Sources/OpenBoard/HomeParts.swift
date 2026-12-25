@@ -9,8 +9,16 @@ struct FinishTask {
     func callAsFunction(_ task: TaskItem) { run(task) }
 }
 
+/// Written out because the `@Entry` macro, like `@State`, needs Xcode (see ViewState.swift).
+private struct FinishTaskKey: EnvironmentKey {
+    static let defaultValue = FinishTask { _ in }
+}
+
 extension EnvironmentValues {
-    @Entry var finishTask = FinishTask { _ in }
+    var finishTask: FinishTask {
+        get { self[FinishTaskKey.self] }
+        set { self[FinishTaskKey.self] = newValue }
+    }
 }
 
 /// Lets the circles on a page finish work items, with a bar to undo it for a moment.
