@@ -77,6 +77,10 @@ pub(crate) fn unlock(connection: &Connection, key: Option<&StoreKey>) -> Result<
 }
 
 pub(crate) fn is_encrypted(path: &str) -> Result<bool, CoreError> {
+    // Before the first start there is no store, and maybe no folder for one.
+    if !Path::new(path).try_exists()? {
+        return Ok(false);
+    }
     match unlock(&Connection::open(path)?, None) {
         Ok(()) => Ok(false),
         Err(CoreError::Locked) => Ok(true),

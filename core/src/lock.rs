@@ -398,6 +398,17 @@ mod tests {
     }
 
     #[test]
+    fn a_first_start_has_no_folder_yet() {
+        let folder = std::env::temp_dir().join(format!("openboard-first-{}", uuid::Uuid::new_v4()));
+        let lock = StoreLock::new(folder.join("OpenBoard.sqlite").to_str().unwrap().into());
+        assert!(!lock.is_protected().unwrap());
+        assert!(!folder.exists(), "asking makes nothing");
+        lock.open().unwrap();
+        lock.lock().unwrap();
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
     fn agents_get_in_only_while_the_app_is_unlocked() {
         let (fixture, _) = Fixture::protected();
         assert!(matches!(fixture.agent().err(), Some(CoreError::Locked)));
