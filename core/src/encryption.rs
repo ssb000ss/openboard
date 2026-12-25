@@ -427,6 +427,25 @@ mod tests {
     }
 
     #[test]
+    fn an_encrypted_store_gives_back_the_disk_it_no_longer_uses() {
+        let folder = Folder::new();
+        let key = StoreKey::generate().unwrap();
+        let store = ProjectStore::open_encrypted(&folder.store(), &key).unwrap();
+        fill(&store);
+        store
+            .tests_connection()
+            .execute_batch("CREATE TABLE big AS SELECT zeroblob(20000000) AS data; DROP TABLE big;")
+            .unwrap();
+        drop(store);
+        let size = || std::fs::metadata(folder.store()).unwrap().len();
+        assert!(size() > 20_000_000);
+        let store = ProjectStore::open_encrypted(&folder.store(), &key).unwrap();
+        assert!(size() < 2_000_000, "{}", size());
+        assert!(store.projects(true).unwrap().iter().any(|project| project.name == SECRET));
+        assert!(!folder.has_secret("OpenBoard.sqlite"));
+    }
+
+    #[test]
     fn an_encrypted_store_is_locked_without_its_key() {
         let folder = Folder::new();
         drop(ProjectStore::open_encrypted(&folder.store(), &StoreKey::generate().unwrap()).unwrap());

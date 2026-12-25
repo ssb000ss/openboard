@@ -195,6 +195,7 @@ Everything goes through `$OPENBOARD`: the commands in `openboard help`. A few ar
   (`{"tool": "create_task", "args": {"project": "WEB", "title": "…"}}`); `"$1.id"` is call 1's
   answer's id. The first failure saves nothing.
 - `openboard changes --connector ID`: every change since its saved place, leaving out its own.
+  Several orders of one list made since the last read come as one: the newest, with the first one's old value.
   Save the place with `openboard connector-state ID --position SEQ` (in the same batch as the
   writes it led to, so they land together).
 - `openboard connector-state ID --set KEY=VALUE`: small JSON values it keeps on this computer.

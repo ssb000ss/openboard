@@ -126,6 +126,17 @@ pub(crate) fn discard(conn: &Connection, after: i64) -> Result<Discarded, CoreEr
                 touched.insert((line.entity.clone(), line.entity_id.clone()));
             }
 
+            // What an order says it replaced leaves out tasks that had just left the lane, so lanes go back
+            // to the last order still in the feed, where there is one.
+            let lanes: BTreeSet<&String> = ours
+                .iter()
+                .filter(|(_, line)| line.op == "order" && line.entity == "lane" && !rebuilt(line))
+                .map(|(_, line)| &line.entity_id)
+                .collect();
+            for lane in lanes {
+                order_as_in_feed(conn, lane)?;
+            }
+
             // Built again from what's left in the feed, oldest clock first.
             for project in &projects {
                 conn.execute("DELETE FROM project WHERE id = ?1", [project])?;
@@ -169,14 +180,7 @@ pub(crate) fn discard(conn: &Connection, after: i64) -> Result<Discarded, CoreEr
                 else {
                     continue;
                 };
-                let order = lines(
-                    conn,
-                    "entity = 'lane' AND entity_id = ?1 AND op = 'order' AND field = 'tasks' ORDER BY clock DESC LIMIT 1",
-                    [&lane],
-                )?;
-                if let Some((_, line)) = order.first() {
-                    apply::order(conn, line)?;
-                }
+                order_as_in_feed(conn, &lane)?;
             }
             for project in &projects {
                 tally(conn, "project", project, &mut result)?;
@@ -217,6 +221,16 @@ pub(crate) fn discard(conn: &Connection, after: i64) -> Result<Discarded, CoreEr
         }
         Ok(result)
     })
+}
+
+/// Puts a lane's tasks in the last order the feed has for it, if any.
+fn order_as_in_feed(conn: &Connection, lane: &str) -> Result<(), CoreError> {
+    let order = lines(
+        conn,
+        "entity = 'lane' AND entity_id = ?1 AND op = 'order' AND field = 'tasks' ORDER BY clock DESC LIMIT 1",
+        [lane],
+    )?;
+    order.first().map_or(Ok(()), |(_, line)| apply::order(conn, line))
 }
 
 /// Puts back what one change did.

@@ -58,6 +58,7 @@ impl ProjectStore {
         connection.set_transaction_behavior(TransactionBehavior::Immediate);
         encryption::enter_wal(&connection, path, file)?;
         db::prepare(&connection)?;
+        db::shrink(&connection)?;
         // From here on, this connection keeps another process from encrypting the store.
         encryption::still_there(path, file)?;
         Ok(Arc::new(Self {

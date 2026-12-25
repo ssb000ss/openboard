@@ -38,6 +38,7 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     ensure_added_columns,
     ensure_module_archive_and_task_agent,
     add_attachments,
+    feed::fold_orders,
 ];
 
 pub(crate) const DEFAULT_LANES: [(&str, TaskStatus); 4] = [
@@ -60,9 +61,10 @@ const TASK_COLUMNS: &str = "t.id, t.project_id, t.lane_id, t.title, t.notes, t.s
 pub(crate) fn prepare(conn: &Connection) -> Result<(), CoreError> {
     // The app and the `openboard` command can write at once; wait for the other instead of failing.
     // A 512 KB page cache instead of SQLite's 2 MB: a store is small, and the system's file cache
-    // holds the rest.
+    // holds the rest. The journal file shrinks back after a big write.
     conn.execute_batch(
-        "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA cache_size = -512;",
+        "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA cache_size = -512;
+         PRAGMA journal_size_limit = 16777216;",
     )?;
     // One migration per transaction, each reading the version inside it: the store opens its
     // connection with BEGIN IMMEDIATE, so a second process opening the file at the same moment waits
@@ -83,6 +85,30 @@ pub(crate) fn prepare(conn: &Connection) -> Result<(), CoreError> {
         migrate(&transaction)?;
         transaction.pragma_update(None, "user_version", applied as i64 + 1)?;
         transaction.commit()?;
+    }
+}
+
+/// Gives the disk back what the file no longer uses, once that is most of a file worth the trouble.
+pub(crate) fn shrink(conn: &Connection) -> Result<(), CoreError> {
+    /// 10 MB of 4 KB pages.
+    const WORTH_IT: i64 = 2560;
+    let number = |name: &str| conn.query_row(&format!("PRAGMA {name}"), [], |row| row.get::<_, i64>(0));
+    let (pages, unused) = (number("page_count")?, number("freelist_count")?);
+    if unused < WORTH_IT || unused * 2 < pages {
+        return Ok(());
+    }
+    match conn.execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);") {
+        // Another process is using the file, or the disk has no room for the copy this makes. The data
+        // is fine as it is: the next start tries again.
+        Err(error)
+            if matches!(
+                error.sqlite_error_code(),
+                Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DiskFull)
+            ) =>
+        {
+            Ok(())
+        }
+        done => Ok(done?),
     }
 }
 
@@ -744,7 +770,7 @@ fn add_device_and_clock(conn: &Connection) -> Result<(), CoreError> {
 
 /// Adds a column unless the table has it. The sync migrations run again on stores that builds of
 /// the sync work, made before `add_item_links` took its place, already moved to a later schema.
-fn add_column(conn: &Connection, table: &str, column: &str, declaration: &str) -> Result<(), CoreError> {
+pub(crate) fn add_column(conn: &Connection, table: &str, column: &str, declaration: &str) -> Result<(), CoreError> {
     let exists: bool = conn.query_row(
         &format!("SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = ?1"),
         [column],
@@ -1497,7 +1523,7 @@ pub(crate) fn task_ids_in_lane(conn: &Connection, lane_id: &str) -> Result<Vec<S
 }
 
 pub(crate) fn write_task_order(conn: &Connection, ordered_ids: &[String]) -> Result<(), CoreError> {
-    let mut statement = conn.prepare_cached("UPDATE task SET sort_order = ?2 WHERE id = ?1")?;
+    let mut statement = conn.prepare_cached("UPDATE task SET sort_order = ?2 WHERE id = ?1 AND sort_order != ?2")?;
     for (order, id) in ordered_ids.iter().enumerate() {
         statement.execute(params![id, order as i64 + 1])?;
     }
