@@ -650,6 +650,9 @@ mod tests {
                         Err(CoreError::Locked) => return saved,
                         Err(_) => {}
                     }
+                    // Agents pause between calls. Without that a slow machine may never find the store
+                    // free, and encrypting it is refused, as it should be, until the test gives up.
+                    std::thread::sleep(Duration::from_millis(5));
                 }
                 panic!("The store was never encrypted.");
             });
