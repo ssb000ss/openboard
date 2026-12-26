@@ -8,6 +8,7 @@ struct SecretsBrowser: View {
     let model: AppModel
     let project: Project
     let opened: Secrets.Opened
+    static let listWidth: CGFloat = 250
     @ViewState private var width: CGFloat = 900
 
     private var showsGroups: Bool { width >= 760 }
@@ -50,7 +51,7 @@ struct SecretsBrowser: View {
                     listHeader
                     entries
                 }
-                .frame(width: showsBoth ? 250 : nil)
+                .frame(width: showsBoth ? Self.listWidth : nil)
                 .frame(maxWidth: showsBoth ? nil : .infinity)
             }
             if showsBoth { Divider() }
@@ -97,11 +98,9 @@ struct SecretsBrowser: View {
         if shown.isEmpty {
             ContentUnavailableView {
                 Label(opened.query.isEmpty ? "No Entries Yet" : "Nothing Found", systemImage: "key")
+                    .font(.title3.weight(.semibold))
             } actions: {
-                if opened.query.isEmpty {
-                    Button("New Entry") { model.newSecret() }.glassButton(prominent: true)
-                    Button("Import from KeePass…") { model.importSecrets() }.glassButton()
-                }
+                if opened.query.isEmpty { NoSecretsActions(model: model) }
             }
             .frame(maxHeight: .infinity)
         } else {
@@ -117,6 +116,18 @@ struct SecretsBrowser: View {
                 .padding(.horizontal, 8)
                 .padding(.bottom, 12)
             }
+        }
+    }
+}
+
+/// What to do in an empty list. The list is too narrow for the buttons side by side.
+struct NoSecretsActions: View {
+    let model: AppModel
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Button("New Entry") { model.newSecret() }.glassButton(prominent: true)
+            Button("Import from KeePass…") { model.importSecrets() }.glassButton()
         }
     }
 }

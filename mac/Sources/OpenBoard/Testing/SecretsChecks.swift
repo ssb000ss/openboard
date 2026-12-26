@@ -1,6 +1,7 @@
 #if TEST_TOOLS
 import AppKit
 import OpenBoardCore
+import SwiftUI
 
 /// With `APP_SECRETS_CHECK=<folder>`, sets up a project's secrets, fills, locks, and opens them, as a person
 /// would. Logs `SECRETS` lines, saves `secrets-*.png`, and exits with status 1 on a failure.
@@ -71,6 +72,8 @@ enum SecretsChecks {
         secrets.recoveryKeySaved()
         await LockChecks.pause()
         await capture(main, "empty")
+        let actions = NSHostingView(rootView: NoSecretsActions(model: model).fixedSize()).fittingSize.width
+        check(actions > 0 && actions <= SecretsBrowser.listWidth - 24, "an empty list's buttons fit in it: \(Int(actions)) pt")
     }
 
     private static func entry(_ kind: VaultKind, _ title: String, _ group: String, _ values: [String]) -> VaultEntry {
