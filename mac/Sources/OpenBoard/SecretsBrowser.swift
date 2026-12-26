@@ -15,7 +15,7 @@ struct SecretsBrowser: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if model.secrets.unsavedKeys.contains(project.id) { unsavedKey }
+            if model.secrets.isKeyUnsaved { unsavedKey }
             columns
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -29,8 +29,8 @@ struct SecretsBrowser: View {
                 Text("The recovery key wasn’t saved. Change the password to get a new one.")
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
-                Button("I Have the Key") { model.secrets.recoveryKeySaved(project.id) }.glassButton()
-                Button("Change Password…") { model.secretsDialog = .changePassword(projectID: project.id) }.glassButton()
+                Button("I Have the Key") { model.secrets.recoveryKeySaved() }.glassButton()
+                Button("Change Password…") { model.secretsDialog = .changePassword }.glassButton()
             }
             .controlSize(.small)
             .padding(12)

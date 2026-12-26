@@ -18,6 +18,8 @@ pub(crate) enum Slot {
     Remembered,
     /// Kept only while the app is unlocked, for the `openboard` command and agents.
     Unlocked,
+    /// The key to every project's secrets, to open them with Touch ID (`vault/shared.rs`).
+    Secrets,
 }
 
 impl Slot {
@@ -25,6 +27,7 @@ impl Slot {
         match self {
             Slot::Remembered => "OpenBoard data",
             Slot::Unlocked => "OpenBoard data (unlocked)",
+            Slot::Secrets => "OpenBoard secrets",
         }
     }
 }

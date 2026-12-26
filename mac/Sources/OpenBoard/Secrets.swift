@@ -5,7 +5,7 @@ import SwiftUI
 /// What opens over the window from the Secrets tab. One at a time, like everything else (`AppModel.opened`).
 enum SecretsDialog: Identifiable {
     case edit(VaultEntry, projectID: String)
-    case changePassword(projectID: String)
+    case changePassword
     /// The KeePass file at `path`, or one still to choose.
     case importKeePass(path: String?, projectID: String)
     /// A new group in `parent`, or a new name for the group `path`.
@@ -36,14 +36,14 @@ enum SecretsDialog: Identifiable {
     }
 }
 
-/// The projects' secrets that are open now. Each project has a vault with its own password (`core/src/vault`);
-/// the store, search, exports, and agents never see what is in one. A vault locks after two minutes without
+/// The projects' secrets. One password, or Touch ID, opens the vaults of all projects (`core/src/vault`); the
+/// store, search, exports, and agents never see what is in one. They lock together after two minutes without
 /// input in the app, when the screen locks or the Mac sleeps, and with the app.
 @Observable
 final class Secrets {
     /// An open vault, and what its page shows. Locking drops all of it.
     struct Opened {
-        let vault: Vault
+        var vault: Vault
         /// Without their secrets: those are read one at a time, when shown or copied.
         var entries: [VaultEntry] = []
         var groups: [String] = []
@@ -69,13 +69,20 @@ final class Secrets {
     /// While an entry is being written, so what was typed isn't lost to a look at another window.
     static let lockAfterWhileEditing: TimeInterval = 10 * 60
 
+    /// The key to all vaults, while they are open.
+    private(set) var vaults: Vaults?
+    /// The vaults whose page was shown since then.
     private(set) var opened: [String: Opened] = [:]
+    /// Whether there is a password for all projects, and what each project has.
+    private(set) var shared: VaultsStatus?
     private(set) var status: [String: VaultStatus] = [:]
-    /// New recovery keys, shown with their open vault until the person says they are saved.
-    private(set) var recoveryKeys: [String: String] = [:]
-    /// Projects with a recovery key the person hasn't said they saved, also after the app was closed and
-    /// the key itself is gone.
-    private(set) var unsavedKeys: Set<String>
+    /// A new recovery key, shown while the secrets are open until the person says it is saved.
+    private(set) var recoveryKey: String?
+    /// The person hasn't said they saved the recovery key, also after the app was closed and the key itself
+    /// is gone.
+    private(set) var isKeyUnsaved: Bool
+    /// Touch ID works on this Mac, and the key it opens the secrets with is there.
+    var canUseTouchID = false
     /// A password is being checked or set, which takes a moment on purpose.
     private(set) var isBusy = false
 
@@ -83,6 +90,8 @@ final class Secrets {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let screenLock = ScreenLock()
     @ObservationIgnored private var lockings = 0
+    /// The person closed the Touch ID prompt, so it comes only when asked for.
+    @ObservationIgnored private var declinedTouchID = false
     @ObservationIgnored private var lastInput = Date.now
     @ObservationIgnored private var inputMonitor: Any?
     @ObservationIgnored private var watching: Task<Void, Never>?
@@ -95,7 +104,7 @@ final class Secrets {
     init(store: ProjectStore, defaults: UserDefaults) {
         self.store = store
         self.defaults = defaults
-        unsavedKeys = Set(defaults.stringArray(forKey: SettingKey.secretsKeyUnsaved) ?? [])
+        isKeyUnsaved = defaults.bool(forKey: SettingKey.secretsKeyUnsaved)
         let workspace = NSWorkspace.shared.notificationCenter
         observe(workspace, NSWorkspace.willSleepNotification)
         observe(workspace, NSWorkspace.screensDidSleepNotification)
@@ -112,58 +121,159 @@ final class Secrets {
 
     // MARK: Opening
 
-    func refreshStatus(of projectID: String) throws {
-        status[projectID] = try store.vaultStatus(projectId: projectID)
+    /// What the project's page shows first: what is in its vault when the secrets are open, or else Touch ID.
+    func arrive(at projectID: String) async throws {
+        try refreshStatus(of: projectID)
+        if vaults != nil { return try openVault(of: projectID) }
+        if canUseTouchID, !declinedTouchID { try await unlockWithTouchID(projectID) }
     }
 
+    private func refreshStatus(of projectID: String) throws {
+        shared = try store.vaultsStatus()
+        status[projectID] = try store.vaultStatus(projectId: projectID)
+        canUseTouchID = usesTouchID && store.vaultsAreRemembered()
+    }
+
+    /// Sets the password for all projects.
     func create(_ projectID: String, password: String, keyFile: String?) async throws {
         try await open(projectID) { store in
-            let new = try store.createVault(projectId: projectID, password: password, keyFile: keyFile)
-            return (new.vault, new.recoveryKey)
+            let new = try store.createVaults(password: password, keyFile: keyFile)
+            return (new.vaults, new.recoveryKey)
+        }
+    }
+
+    /// Sets the password for all projects, starting from one whose vault has a password of its own.
+    func create(from projectID: String, access: VaultAccess, password: String, keyFile: String?) async throws {
+        try await open(projectID) { store in
+            let new = try store.createVaultsFrom(projectId: projectID, access: access, password: password, keyFile: keyFile)
+            return (new.vaults, new.recoveryKey)
         }
     }
 
     func unlock(_ projectID: String, password: String, keyFile: String?) async throws {
-        try await open(projectID) { (try $0.openVault(projectId: projectID, password: password, keyFile: keyFile), nil) }
+        try await open(projectID) { (try $0.openVaults(password: password, keyFile: keyFile), nil) }
     }
 
     func recover(_ projectID: String, recoveryKey: String, newPassword: String, keyFile: String?) async throws {
         try await open(projectID) { store in
-            let new = try store.recoverVault(
-                projectId: projectID, recoveryKey: recoveryKey, newPassword: newPassword, newKeyFile: keyFile
-            )
-            return (new.vault, new.recoveryKey)
+            let new = try store.recoverVaults(recoveryKey: recoveryKey, newPassword: newPassword, newKeyFile: keyFile)
+            return (new.vaults, new.recoveryKey)
+        }
+    }
+
+    /// Asks for a finger. Quietly does nothing when the person cancels or chooses the password.
+    func unlockWithTouchID(_ projectID: String) async throws {
+        guard !isBusy, vaults == nil, canUseTouchID else { return }
+        isBusy = true
+        let lockings = lockings
+        let confirmed: Bool
+        do {
+            defer { isBusy = false }
+            confirmed = try await AppGate.confirmWithTouchID(String(localized: "open your secrets"))
+        }
+        guard confirmed else { return declinedTouchID = true }
+        // The app or the Mac may have locked while the prompt was there.
+        guard lockings == self.lockings else { return }
+        try await open(projectID) { store in
+            guard let vaults = try store.openRememberedVaults() else {
+                throw CoreError.InvalidInput(message: String(localized: "Touch ID needs your password once more. That happens after an update."))
+            }
+            return (vaults, nil)
         }
     }
 
     private func open(
-        _ projectID: String, _ work: @escaping @Sendable (ProjectStore) throws -> (Vault, String?)
+        _ projectID: String, _ work: @escaping @Sendable (ProjectStore) throws -> (Vaults, String?)
     ) async throws {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
         let (store, lockings) = (store, lockings)
-        let (vault, recoveryKey) = try await Task.detached { try work(store) }.value
-        // Kept even when the vault has to lock again: it shows after unlocking.
-        if let recoveryKey { keep(recoveryKey, for: projectID) }
+        let (vaults, recoveryKey) = try await Task.detached { try work(store) }.value
+        // Kept even when they have to lock again: it shows after unlocking.
+        if let recoveryKey { keep(recoveryKey) }
+        guard lockings == self.lockings else {
+            vaults.lock()
+            return try refreshStatus(of: projectID)
+        }
+        self.vaults = vaults
+        declinedTouchID = false
+        startWatching()
+        try refreshStatus(of: projectID)
+        rememberForTouchID()
+        try openVault(of: projectID)
+    }
+
+    /// Shows what is in the project's vault. One that still has its own password waits for it (`adopt`).
+    private func openVault(of projectID: String) throws {
+        guard let vaults, opened[projectID] == nil, status[projectID]?.hasOwnPassword == false else { return }
+        opened[projectID] = Opened(vault: try store.projectVault(vaults: vaults, projectId: projectID))
+        try reload(projectID)
+        try refreshStatus(of: projectID)
+    }
+
+    /// Moves a vault that still has a password of its own to the shared one.
+    func adopt(_ projectID: String, access: VaultAccess) async throws {
+        guard !isBusy, let vaults else { return }
+        isBusy = true
+        defer { isBusy = false }
+        let (store, lockings) = (store, lockings)
+        let vault = try await Task.detached {
+            try store.adoptVault(vaults: vaults, projectId: projectID, access: access)
+        }.value
         try refreshStatus(of: projectID)
         guard lockings == self.lockings else { return vault.lock() }
         opened[projectID] = Opened(vault: vault)
         try reload(projectID)
-        startWatching()
     }
 
     func changePassword(
-        _ projectID: String, from old: String, keyFile oldKeyFile: String?, to new: String, keyFile newKeyFile: String?
+        from old: String, keyFile oldKeyFile: String?, to new: String, keyFile newKeyFile: String?
     ) async throws {
-        guard !isBusy, let vault = opened[projectID]?.vault else { return }
+        guard !isBusy, let vaults else { return }
         isBusy = true
         defer { isBusy = false }
+        let lockings = lockings
         let recoveryKey = try await Task.detached {
-            try vault.changePassword(oldPassword: old, oldKeyFile: oldKeyFile, newPassword: new, newKeyFile: newKeyFile)
+            try vaults.changePassword(oldPassword: old, oldKeyFile: oldKeyFile, newPassword: new, newKeyFile: newKeyFile)
         }.value
-        keep(recoveryKey, for: projectID)
-        try refreshStatus(of: projectID)
+        keep(recoveryKey)
+        shared = try store.vaultsStatus()
+        guard lockings == self.lockings else { return }
+        // Every vault has a new key.
+        for id in opened.keys {
+            opened[id]?.vault.lock()
+            do {
+                opened[id]?.vault = try store.projectVault(vaults: vaults, projectId: id)
+            } catch {
+                opened[id] = nil
+                // A deleted project has none any more.
+                if (try? store.vaultStatus(projectId: id).exists) != false { report(error) }
+            }
+        }
+        rememberForTouchID()
+        canUseTouchID = usesTouchID && store.vaultsAreRemembered()
+    }
+
+    // MARK: Touch ID
+
+    /// With a key file it would open the secrets without the file, so not then.
+    private var usesTouchID: Bool {
+        defaults.bool(forKey: SettingKey.secretsTouchID) && AppGate.hasTouchID && shared?.needsKeyFile != true
+    }
+
+    /// Once the password was given. After an update the Keychain doesn't give the old build's key to the new
+    /// one, so it is saved again.
+    private func rememberForTouchID() {
+        guard usesTouchID, let vaults, !store.vaultsAreRemembered() else { return }
+        do { try vaults.remember() } catch { report(error) }
+    }
+
+    func setTouchID(_ isOn: Bool) throws {
+        if !isOn { try store.forgetVaults() }
+        defaults.set(isOn, forKey: SettingKey.secretsTouchID)
+        rememberForTouchID()
+        canUseTouchID = usesTouchID && store.vaultsAreRemembered()
     }
 
     func importKeePass(_ projectID: String, path: String, password: String, keyFile: String?) async throws -> KeePassImport {
@@ -178,19 +288,19 @@ final class Secrets {
         return result
     }
 
-    private func keep(_ recoveryKey: String, for projectID: String) {
-        recoveryKeys[projectID] = recoveryKey
-        setUnsaved(unsavedKeys.union([projectID]))
+    private func keep(_ recoveryKey: String) {
+        self.recoveryKey = recoveryKey
+        setKeyUnsaved(true)
     }
 
-    func recoveryKeySaved(_ projectID: String) {
-        recoveryKeys[projectID] = nil
-        setUnsaved(unsavedKeys.subtracting([projectID]))
+    func recoveryKeySaved() {
+        recoveryKey = nil
+        setKeyUnsaved(false)
     }
 
-    private func setUnsaved(_ projects: Set<String>) {
-        unsavedKeys = projects
-        defaults.set(projects.sorted(), forKey: SettingKey.secretsKeyUnsaved)
+    private func setKeyUnsaved(_ isUnsaved: Bool) {
+        isKeyUnsaved = isUnsaved
+        defaults.set(isUnsaved, forKey: SettingKey.secretsKeyUnsaved)
     }
 
     // MARK: Entries
@@ -226,20 +336,16 @@ final class Secrets {
 
     // MARK: Locking
 
-    private func lock(_ projectID: String) {
-        guard let vault = opened.removeValue(forKey: projectID)?.vault else { return }
-        closeDialog()
-        vault.lock()
-        SecretClipboard.clear()
-        if opened.isEmpty { stopWatching() }
-    }
-
     func lockAll() {
-        // Also stops one that is being opened now.
+        // Also stops them when they are being opened now.
         lockings += 1
         SecretClipboard.clear()
-        guard !opened.isEmpty else { return }
-        for id in opened.keys { lock(id) }
+        guard let vaults else { return }
+        closeDialog()
+        for next in opened.values { next.vault.lock() }
+        vaults.lock()
+        (self.vaults, opened) = (nil, [:])
+        stopWatching()
         // What was written since the last copy, whether or not a daily backup is due.
         do { try store.backUpVaults() } catch { report(error) }
     }

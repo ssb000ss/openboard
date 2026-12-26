@@ -1,7 +1,7 @@
 //! A project's secrets: passwords, keys, and servers, as a password manager keeps them.
 //!
-//! Each project has a vault of its own, a file in `Vaults/` beside the store (see `file`), with its own
-//! password. It is apart from the store on purpose: the store's search, History, change feed, exports,
+//! Each project has a vault of its own, a file in `Vaults/` beside the store (see `file`). One password opens
+//! them all (see `shared`). A vault is apart from the store on purpose: the store's search, History, change feed, exports,
 //! and everything agents can call read the store, so none of them can come across a secret. The command
 //! and the MCP server have no way to open a vault, also when the app has it open.
 //!
@@ -11,6 +11,7 @@ mod code;
 mod file;
 mod keepass;
 mod password;
+mod shared;
 
 use std::collections::{BTreeSet, HashSet};
 use std::fs::{self, File};
@@ -22,12 +23,12 @@ use zeroize::Zeroizing;
 
 pub use code::VaultCode;
 pub use password::{PasswordRules, generate_password};
+pub use shared::{NewVaults, VaultAccess, Vaults, VaultsStatus};
 
 use crate::db;
 use crate::error::CoreError;
-use crate::keys::RecoveryKey;
 use crate::store::{IN_MEMORY, ProjectStore};
-use file::{Header, Key, Sealed, Secret};
+use file::{Header, Key, Sealed};
 
 const SHORTEST_PASSWORD: usize = 12;
 /// How many replaced values an entry keeps.
@@ -89,15 +90,10 @@ pub struct VaultPastValue {
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct VaultStatus {
     pub exists: bool,
+    /// It has a password of its own, from before all projects shared one (`adopt_vault`).
+    pub has_own_password: bool,
+    /// Its own password goes with a key file.
     pub needs_key_file: bool,
-}
-
-/// A vault with a new key.
-#[derive(uniffi::Record)]
-pub struct NewVault {
-    pub vault: Arc<Vault>,
-    /// To show now: it can't be shown again.
-    pub recovery_key: String,
 }
 
 // What is kept. Values are wiped from memory as they go.
@@ -456,30 +452,6 @@ impl Vault {
         })
     }
 
-    /// Sets a new password and key file. The contents get a new key too, so whoever had the old password
-    /// and an old copy of the file can't open what is saved from now on. Returns the new recovery key.
-    pub fn change_password(
-        &self,
-        old_password: String,
-        old_key_file: Option<String>,
-        new_password: String,
-        new_key_file: Option<String>,
-    ) -> Result<String, CoreError> {
-        let (old, new) = (Zeroizing::new(old_password), Zeroizing::new(new_password));
-        check_password(&new)?;
-        let old = Secret::new(&old, old_key_file.as_deref().map(Path::new))?;
-        let new_key_file = new_key_file.as_deref().map(Path::new);
-        let mut state = self.state();
-        let open = state.as_mut().ok_or_else(locked)?;
-        let _lock = lock_file(&self.path)?;
-        let sealed = Sealed::read(&self.path, &self.project)?.ok_or_else(changed)?;
-        let contents = Contents::parse(&sealed.open(&sealed.header.open(&old)?).ok_or_else(file::damaged)?)?;
-        back_up(&self.path)?;
-        let (key, recovery) = seal_anew(&self.path, &self.project, &new, new_key_file, &contents)?;
-        *open = Open { key, contents };
-        Ok(recovery.to_text().to_string())
-    }
-
     /// Wipes the key and the contents from memory. Every later call is refused.
     pub fn lock(&self) {
         *self.state() = None;
@@ -490,82 +462,18 @@ impl Vault {
 impl ProjectStore {
     pub fn vault_status(&self, project_id: String) -> Result<VaultStatus, CoreError> {
         let sealed = Sealed::read(&self.vault_path(&project_id)?, &project_id)?;
+        let own = sealed.as_ref().and_then(|sealed| match &sealed.header {
+            Header::Own(header) => Some(header),
+            Header::Shared(_) => None,
+        });
         Ok(VaultStatus {
             exists: sealed.is_some(),
-            needs_key_file: sealed.is_some_and(|sealed| sealed.header.needs_key_file),
+            has_own_password: own.is_some(),
+            needs_key_file: own.is_some_and(|header| header.opened_by.needs_key_file),
         })
     }
 
-    /// Starts the project's vault. `key_file` is a path to a file that is then needed with the password.
-    pub fn create_vault(
-        &self,
-        project_id: String,
-        password: String,
-        key_file: Option<String>,
-    ) -> Result<NewVault, CoreError> {
-        let password = Zeroizing::new(password);
-        check_password(&password)?;
-        if !self.projects(true)?.iter().any(|project| project.id == project_id) {
-            return Err(CoreError::not_found(&project_id));
-        }
-        let path = self.vault_path(&project_id)?;
-        file::make_folder(&self.vaults_folder()?)?;
-        let _lock = lock_file(&path)?;
-        if path.exists() {
-            return Err(CoreError::invalid("This project has secrets already."));
-        }
-        let contents = Contents::default();
-        let (key, recovery) = seal_anew(&path, &project_id, &password, key_file.as_deref().map(Path::new), &contents)?;
-        Ok(NewVault {
-            vault: Vault::new(path, project_id, key, contents),
-            recovery_key: recovery.to_text().to_string(),
-        })
-    }
-
-    pub fn open_vault(
-        &self,
-        project_id: String,
-        password: String,
-        key_file: Option<String>,
-    ) -> Result<Arc<Vault>, CoreError> {
-        let password = Zeroizing::new(password);
-        let path = self.vault_path(&project_id)?;
-        let sealed = Sealed::read(&path, &project_id)?.ok_or_else(missing)?;
-        let key = sealed.header.open(&Secret::new(&password, key_file.as_deref().map(Path::new))?)?;
-        let contents = Contents::parse(&sealed.open(&key).ok_or_else(file::damaged)?)?;
-        Ok(Vault::new(path, project_id, key, contents))
-    }
-
-    /// Opens the vault with its recovery key and sets a new password. The key file isn't needed, and there
-    /// is a new recovery key.
-    pub fn recover_vault(
-        &self,
-        project_id: String,
-        recovery_key: String,
-        new_password: String,
-        new_key_file: Option<String>,
-    ) -> Result<NewVault, CoreError> {
-        let (recovery_key, password) = (Zeroizing::new(recovery_key), Zeroizing::new(new_password));
-        check_password(&password)?;
-        let recovery = RecoveryKey::parse(&recovery_key)?;
-        let path = self.vault_path(&project_id)?;
-        if !path.exists() {
-            return Err(missing());
-        }
-        let _lock = lock_file(&path)?;
-        let sealed = Sealed::read(&path, &project_id)?.ok_or_else(missing)?;
-        let key = sealed.header.recover(&recovery)?;
-        let contents = Contents::parse(&sealed.open(&key).ok_or_else(file::damaged)?)?;
-        back_up(&path)?;
-        let new_key_file = new_key_file.as_deref().map(Path::new);
-        let (key, recovery) = seal_anew(&path, &project_id, &password, new_key_file, &contents)?;
-        Ok(NewVault {
-            vault: Vault::new(path, project_id, key, contents),
-            recovery_key: recovery.to_text().to_string(),
-        })
-    }
-
-    /// Copies every vault that changed since its last copy to `Backups/vaults/`, encrypted as it is, and
+    /// Copies every vault, and the file with their key, that changed since its last copy to `Backups/vaults/`, encrypted as it is, and
     /// drops the oldest copies.
     pub fn back_up_vaults(&self) -> Result<(), CoreError> {
         let folder = self.vaults_folder()?;
@@ -575,7 +483,7 @@ impl ProjectStore {
         };
         for vault in files {
             let vault = vault?.path();
-            if vault.extension().is_some_and(|ending| ending == "obvault") {
+            if is_vault(&vault) || vault.extension().is_some_and(|ending| ending == "obkeys") {
                 let _lock = lock_file(&vault)?;
                 back_up(&vault)?;
             }
@@ -621,31 +529,24 @@ pub fn create_vault_key_file(path: String) -> Result<(), CoreError> {
     file::write_key_file(Path::new(&path))
 }
 
-/// Writes `contents` under a new key, for `password` and a new recovery key.
-fn seal_anew(
-    path: &Path,
-    project: &str,
-    password: &str,
-    key_file: Option<&Path>,
-    contents: &Contents,
-) -> Result<(Key, RecoveryKey), CoreError> {
-    let (header, key, recovery) = Header::new(project, &Secret::new(password, key_file)?, key_file.is_some())?;
-    file::write(path, &header, &key, &contents.to_bytes()?)?;
-    Ok((key, recovery))
+fn is_vault(path: &Path) -> bool {
+    path.extension().is_some_and(|ending| ending == "obvault")
 }
 
 /// Copies a vault to `Backups/vaults/` unless its last copy is the same, and drops the oldest copies. The
 /// caller holds its lock.
 fn back_up(vault: &Path) -> Result<(), CoreError> {
-    let (Some(folder), Some(name)) = (vault.parent(), vault.file_stem().and_then(|name| name.to_str())) else {
+    let text = |part: Option<&std::ffi::OsStr>| part.and_then(|part| part.to_str()).map(str::to_string);
+    let (Some(folder), Some(name), Some(ending)) = (vault.parent(), text(vault.file_stem()), text(vault.extension()))
+    else {
         return Err(file::damaged());
     };
     let backups = folder.with_file_name("Backups").join("vaults");
     file::make_folder(&backups)?;
-    let mut copies = copies_of(&backups, name)?;
+    let mut copies = copies_of(&backups, &name)?;
     let bytes = fs::read(vault)?;
     if copies.last().is_none_or(|last| fs::read(last).map_or(true, |copy| copy != bytes)) {
-        let copy = backups.join(format!("{name} {:015}.obvault", db::now_millis()));
+        let copy = backups.join(format!("{name} {:015}.{ending}", db::now_millis()));
         crate::sealed::replace(&copy, |file| Ok(std::io::Write::write_all(file, &bytes)?))?;
         copies.push(copy);
     }
@@ -661,7 +562,7 @@ fn copies_of(backups: &Path, name: &str) -> Result<Vec<PathBuf>, CoreError> {
     let mut copies = Vec::new();
     for copy in fs::read_dir(backups)? {
         let copy = copy?;
-        if copy.file_name().to_str().is_some_and(|name| name.starts_with(&start) && name.ends_with(".obvault")) {
+        if copy.file_name().to_str().is_some_and(|name| name.starts_with(&start)) {
             copies.push(copy.path());
         }
     }
@@ -688,7 +589,7 @@ fn locked() -> CoreError {
 }
 
 fn missing() -> CoreError {
-    CoreError::invalid("This project has no secrets yet.")
+    CoreError::invalid("There are no secrets yet.")
 }
 
 /// Someone changed the password, or put another file in place, since the vault was opened.

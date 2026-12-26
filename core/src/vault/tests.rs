@@ -1,20 +1,53 @@
+use super::file::{OwnHeader, Secret};
 use super::*;
 
-pub(super) const PASSWORD: &str = "длинный пароль 1";
-const VALUE: &str = "s3cret-VALUE-никому";
+/// A vault with a password of its own, as they were before all projects shared one.
+pub(super) struct OwnVault {
+    pub vault: Arc<Vault>,
+    pub recovery_key: String,
+}
 
-pub(super) struct Folder(PathBuf);
+impl ProjectStore {
+    fn create_vault(&self, project: String, password: &str, key_file: Option<String>) -> Result<OwnVault, CoreError> {
+        let path = self.vault_path(&project)?;
+        file::make_folder(&self.vaults_folder()?)?;
+        let secret = Secret::new(password, key_file.as_deref().map(Path::new))?;
+        let (header, key, recovery) = OwnHeader::new(&project, &secret, key_file.is_some())?;
+        let contents = Contents::default();
+        file::write(&path, &Header::Own(header), &key, &contents.to_bytes()?)?;
+        Ok(OwnVault { vault: Vault::new(path, project, key, contents), recovery_key: recovery.to_text().to_string() })
+    }
+
+    pub(super) fn open_vault(
+        &self,
+        project: String,
+        password: String,
+        key_file: Option<String>,
+    ) -> Result<Arc<Vault>, CoreError> {
+        let path = self.vault_path(&project)?;
+        let sealed = Sealed::read(&path, &project)?.ok_or_else(missing)?;
+        let Header::Own(header) = &sealed.header else { return Err(changed()) };
+        let key = header.open(&Secret::new(&password, key_file.as_deref().map(Path::new))?)?;
+        let contents = Contents::parse(&sealed.open(&key).ok_or_else(file::damaged)?)?;
+        Ok(Vault::new(path, project, key, contents))
+    }
+}
+
+pub(super) const PASSWORD: &str = "длинный пароль 1";
+pub(super) const VALUE: &str = "s3cret-VALUE-никому";
+
+pub(super) struct Folder(pub(super) PathBuf);
 
 impl Folder {
     pub(super) fn new() -> Self {
         Self(std::env::temp_dir().join(format!("openboard-vault-{}", uuid::Uuid::new_v4())))
     }
 
-    fn store(&self) -> Arc<ProjectStore> {
+    pub(super) fn store(&self) -> Arc<ProjectStore> {
         ProjectStore::open(self.path("OpenBoard.sqlite")).unwrap()
     }
 
-    fn vault(&self, project: &str) -> PathBuf {
+    pub(super) fn vault(&self, project: &str) -> PathBuf {
         self.0.join("Vaults").join(format!("{project}.obvault"))
     }
 
@@ -29,7 +62,7 @@ impl Drop for Folder {
     }
 }
 
-fn login(title: &str, password: &str) -> VaultEntry {
+pub(super) fn login(title: &str, password: &str) -> VaultEntry {
     let field =
         |name: &str, value: &str, kind| VaultField { id: String::new(), name: name.into(), value: value.into(), kind };
     VaultEntry {
@@ -52,16 +85,16 @@ pub(super) fn message<T>(result: Result<T, CoreError>) -> String {
 }
 
 /// A store with the projects `ozen` and `other`, and a vault with one entry in `ozen`.
-pub(super) fn filled(folder: &Folder) -> (Arc<ProjectStore>, String, String, NewVault, String) {
+pub(super) fn filled(folder: &Folder) -> (Arc<ProjectStore>, String, String, OwnVault, String) {
     let store = folder.store();
     let ozen = store.create_project("ozen".into()).unwrap().id;
     let other = store.create_project("other".into()).unwrap().id;
-    let new = store.create_vault(ozen.clone(), PASSWORD.into(), None).unwrap();
+    let new = store.create_vault(ozen.clone(), PASSWORD, None).unwrap();
     let id = new.vault.save(login("Server", VALUE)).unwrap();
     (store, ozen, other, new, id)
 }
 
-fn password_of(vault: &Vault, id: &str) -> String {
+pub(super) fn password_of(vault: &Vault, id: &str) -> String {
     vault.entry(id.into()).unwrap().fields[1].value.clone()
 }
 
@@ -70,7 +103,10 @@ fn secrets_come_back_with_the_password_only() {
     let folder = Folder::new();
     let (store, ozen, other, new, id) = filled(&folder);
     drop(new);
-    assert_eq!(store.vault_status(ozen.clone()).unwrap(), VaultStatus { exists: true, needs_key_file: false });
+    assert_eq!(
+        store.vault_status(ozen.clone()).unwrap(),
+        VaultStatus { exists: true, has_own_password: true, needs_key_file: false }
+    );
     assert_eq!(message(store.open_vault(ozen.clone(), "длинный пароль 2".into(), None)), "Wrong password.");
     let vault = store.open_vault(ozen.clone(), PASSWORD.into(), None).unwrap();
     assert_eq!(password_of(&vault, &id), VALUE);
@@ -80,10 +116,9 @@ fn secrets_come_back_with_the_password_only() {
 
     // Each project has its own.
     assert!(!store.vault_status(other.clone()).unwrap().exists);
-    assert_eq!(message(store.open_vault(other.clone(), PASSWORD.into(), None)), "This project has no secrets yet.");
+    assert_eq!(message(store.open_vault(other.clone(), PASSWORD.into(), None)), "There are no secrets yet.");
     fs::copy(folder.vault(&ozen), folder.vault(&other)).unwrap();
     assert_eq!(message(store.open_vault(other, PASSWORD.into(), None)), "These secrets belong to another project.");
-    assert_eq!(message(store.create_vault(ozen, PASSWORD.into(), None)), "This project has secrets already.");
 }
 
 #[test]
@@ -171,7 +206,7 @@ fn a_key_file_is_needed_with_the_password() {
     assert!(create_vault_key_file(key_file.clone()).is_err(), "a key file is never replaced");
     assert_ne!(fs::read(&key_file).unwrap(), fs::read(&wrong).unwrap());
 
-    let new = store.create_vault(ozen.clone(), PASSWORD.into(), Some(key_file.clone())).unwrap();
+    store.create_vault(ozen.clone(), PASSWORD, Some(key_file.clone())).unwrap();
     assert!(store.vault_status(ozen.clone()).unwrap().needs_key_file);
     let open = |file: Option<&String>| store.open_vault(ozen.clone(), PASSWORD.into(), file.cloned());
     assert_eq!(message(open(None)), "Wrong password or key file.");
@@ -179,32 +214,6 @@ fn a_key_file_is_needed_with_the_password() {
     open(Some(&key_file)).unwrap();
     fs::write(&wrong, "").unwrap();
     assert!(open(Some(&wrong)).is_err());
-
-    // The recovery key does without both.
-    let again = store.recover_vault(ozen.clone(), new.recovery_key, "новый пароль 123".into(), None).unwrap();
-    assert!(again.vault.entries().unwrap().is_empty());
-    assert!(!store.vault_status(ozen).unwrap().needs_key_file);
-}
-
-#[test]
-fn a_new_password_shuts_out_the_old_one() {
-    let folder = Folder::new();
-    let (store, ozen, _, new, id) = filled(&folder);
-    let elsewhere = store.open_vault(ozen.clone(), PASSWORD.into(), None).unwrap();
-    let second = "другой пароль 22";
-    let wrong = new.vault.change_password("не тот пароль 1".into(), None, second.into(), None);
-    assert_eq!(message(wrong), "Wrong password.");
-    let recovery = new.vault.change_password(PASSWORD.into(), None, second.into(), None).unwrap();
-    assert_eq!(password_of(&new.vault, &id), VALUE);
-    new.vault.save(login("After", "x")).unwrap();
-
-    assert!(store.open_vault(ozen.clone(), PASSWORD.into(), None).is_err());
-    let old = store.recover_vault(ozen.clone(), new.recovery_key.clone(), second.into(), None);
-    assert_eq!(message(old), "This recovery key belongs to other data.");
-    // One opened before can't write over it with the old key.
-    assert!(message(elsewhere.save(login("Late", "x"))).starts_with("The secrets changed on the disk."));
-    assert_eq!(store.open_vault(ozen.clone(), second.into(), None).unwrap().entries().unwrap().len(), 2);
-    store.recover_vault(ozen, recovery, PASSWORD.into(), None).unwrap();
 }
 
 #[test]
@@ -290,10 +299,7 @@ fn groups_hold_entries_and_groups() {
 #[test]
 fn what_doesnt_fit_is_refused() {
     let folder = Folder::new();
-    let (store, _, other, new, _) = filled(&folder);
-    assert!(message(store.create_vault(other.clone(), "короткий".into(), None)).contains("12"));
-    assert!(!store.vault_status(other).unwrap().exists);
-    assert!(store.create_vault("no such project".into(), PASSWORD.into(), None).is_err());
+    let (_store, _, _, new, _) = filled(&folder);
     assert!(new.vault.save(login("  ", "x")).is_err());
     let mut entry = login("Codes", "x");
     entry.fields[2].value = "not a key!".into();
@@ -326,17 +332,13 @@ fn backups_keep_the_last_versions() {
 }
 
 #[test]
-fn a_new_password_and_a_deleted_project_leave_a_copy() {
+fn a_deleted_project_leaves_a_copy() {
     let folder = Folder::new();
     let (store, ozen, _, new, _) = filled(&folder);
     let copies = || copies_of(&folder.0.join("Backups/vaults"), &ozen).unwrap();
-    new.vault.change_password(PASSWORD.into(), None, "другой пароль 22".into(), None).unwrap();
-    assert_eq!(copies().len(), 1, "as it was before the change");
-    std::thread::sleep(std::time::Duration::from_millis(2));
-
     store.delete_project(ozen.clone()).unwrap();
     assert!(!folder.vault(&ozen).exists());
-    assert_eq!(copies().len(), 2, "and as it was before it was deleted");
+    assert_eq!(copies().len(), 1, "as it was before it was deleted");
     assert!(new.vault.save(login("Late", "x")).is_err(), "an open one doesn't bring it back");
     assert!(!folder.vault(&ozen).exists());
 }

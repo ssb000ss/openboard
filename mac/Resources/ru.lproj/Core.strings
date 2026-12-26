@@ -266,8 +266,10 @@
 "This KeePass file is damaged, or of a kind that can't be read." = "Файл KeePass повреждён или такого вида, который не читается.";
 "This isn't a KeePass file." = "Это не файл KeePass.";
 "These secrets are locked." = "Эти доступы заблокированы.";
-"This project has no secrets yet." = "В этом проекте пока нет доступов.";
-"This project has secrets already." = "В этом проекте уже есть доступы.";
+"There are no secrets yet." = "Доступов пока нет.";
+"The secrets have a password already." = "У доступов уже есть пароль.";
+"This project's secrets still have a password of their own." = "У доступов этого проекта ещё свой пароль.";
+"The file with the key to the secrets is missing. Restore all-projects.obkeys from a backup." = "Нет файла с ключом к доступам. Восстановите all-projects.obkeys из резервной копии.";
 "Wrong password or key file." = "Неверный пароль или файл-ключ.";
 "The file with the secrets is damaged. Restore it from a backup." = "Файл с доступами повреждён. Восстановите его из резервной копии.";
 "Couldn't write the secrets: %@" = "Не удалось записать доступы: %1$@";

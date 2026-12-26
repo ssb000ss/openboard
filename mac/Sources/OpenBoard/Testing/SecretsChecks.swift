@@ -6,6 +6,7 @@ import OpenBoardCore
 /// would. Logs `SECRETS` lines, saves `secrets-*.png`, and exits with status 1 on a failure.
 enum SecretsChecks {
     private static let password = "correct horse battery"
+    private static let ownPassword = "its own password"
     private static let marker = "Only-this-check-writes-it"
     private static var isRunning = false
 
@@ -39,6 +40,7 @@ enum SecretsChecks {
         await checkLocking(model, project, main)
         await checkImport(model, project, main)
         await checkDisk(model, project)
+        await checkMoving(model, main)
         await checkAppLock(project)
     }
 
@@ -51,22 +53,22 @@ enum SecretsChecks {
             LockChecks.pressReturn(in: main)
             await LockChecks.pause()
             await LockChecks.wait { !secrets.isBusy }
-            check(secrets.status[project.id]?.exists == false, "\(what) is refused")
+            check(secrets.shared?.exists == false, "\(what) is refused")
         }
         LockChecks.fill(main, [password, password])
         await LockChecks.pause()
         LockChecks.pressReturn(in: main)
         await LockChecks.wait { secrets.opened[project.id] != nil }
         await LockChecks.pause()
-        check(secrets.opened[project.id] != nil && secrets.recoveryKeys[project.id] != nil, "a password makes a vault and a recovery key")
+        check(secrets.opened[project.id] != nil && secrets.recoveryKey != nil, "a password makes a vault and a recovery key")
         check(model.openSecrets == nil, "the recovery key comes first")
         await capture(main, "recovery")
         secrets.lockIfIdle(now: .now + Secrets.lockAfter + 1)
         check(secrets.opened.isEmpty, "a recovery key on screen doesn't keep it open")
         try? await secrets.unlock(project.id, password: password, keyFile: nil)
-        check(secrets.recoveryKeys[project.id] != nil, "and shows again after unlocking")
-        check(Secrets(store: model.store, defaults: model.defaults).unsavedKeys == [project.id], "a key that wasn't saved is remembered")
-        secrets.recoveryKeySaved(project.id)
+        check(secrets.recoveryKey != nil, "and shows again after unlocking")
+        check(Secrets(store: model.store, defaults: model.defaults).isKeyUnsaved, "a key that wasn't saved is remembered")
+        secrets.recoveryKeySaved()
         await LockChecks.pause()
         await capture(main, "empty")
     }
@@ -138,7 +140,7 @@ enum SecretsChecks {
             model.secretsDialog = nil
             await LockChecks.pause()
         }
-        model.secretsDialog = .changePassword(projectID: project.id)
+        model.secretsDialog = .changePassword
         await LockChecks.pause()
         if let sheet = main.attachedSheet { await capture(sheet, "password") } else { check(false, "no password sheet") }
         // One thing at a time over the window.
@@ -188,6 +190,11 @@ enum SecretsChecks {
         check((try? vault.entries()) == nil, "a locked vault answers nothing")
         await LockChecks.pause()
         await capture(main, "locked")
+        // Test runs never ask for a finger, so only how it looks.
+        secrets.canUseTouchID = true
+        await LockChecks.pause()
+        await capture(main, "touch-id")
+        secrets.canUseTouchID = false
 
         LockChecks.fill(main, ["wrong password"])
         await LockChecks.pause()
@@ -202,6 +209,7 @@ enum SecretsChecks {
         LockChecks.pressReturn(in: main)
         await LockChecks.wait { secrets.opened[project.id] != nil }
         check(secrets.opened[project.id]?.entries.count == 5, "the password opens it with everything in it")
+        await checkOtherProjects(model, project)
 
         // The app isn't protected here, so sleep must lock the secrets by itself.
         NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.willSleepNotification, object: nil)
@@ -211,6 +219,69 @@ enum SecretsChecks {
         secrets.lockAll()
         try? await opening
         check(secrets.opened.isEmpty, "locking while it opens keeps it locked")
+    }
+
+    /// The password was given once, so the other projects' secrets just open.
+    private static func checkOtherProjects(_ model: AppModel, _ project: Project) async {
+        let secrets = model.secrets
+        guard let other = model.projects.first(where: { $0.id != project.id }) else { return check(false, "no second project") }
+        model.destination = .project(other.id)
+        model.projectTab = .secrets
+        await LockChecks.wait { secrets.opened[other.id] != nil }
+        check(secrets.opened[other.id]?.entries.isEmpty == true, "another project opens without a password, with nothing in it")
+        do {
+            try await secrets.changePassword(from: password, keyFile: nil, to: password + " 2", keyFile: nil)
+            secrets.recoveryKeySaved()
+            try secrets.change(other.id) { _ = try $0.save(entry: entry(.other, "Elsewhere", "", ["x"])) }
+            try await secrets.changePassword(from: password + " 2", keyFile: nil, to: password, keyFile: nil)
+            secrets.recoveryKeySaved()
+        } catch { return check(false, "changing the password: \(error.userMessage)") }
+        check(secrets.opened.count == 2 && secrets.opened[other.id]?.entries.count == 1, "a new password keeps both open")
+        model.destination = .project(project.id)
+        model.projectTab = .secrets
+        await LockChecks.pause()
+    }
+
+    /// Vaults from before one password opened them all. The sample was written by version 0.5.0.
+    private static func checkMoving(_ model: AppModel, _ main: NSWindow) async {
+        let secrets = model.secrets
+        let folder = URL(fileURLWithPath: Launch.storePath).deletingLastPathComponent().appendingPathComponent("Vaults")
+        let samples = URL(fileURLWithPath: ProcessInfo.processInfo.environment["APP_KEEPASS_SAMPLES"] ?? "")
+        let sample = samples.appendingPathComponent("own-password.obvault")
+        let data = samples.appendingPathComponent("../../../../samples/sample-data.json").standardizedFileURL
+        let id = "9ac2bd8f-6243-56a7-8500-843c00800509"
+        let vault = folder.appendingPathComponent(id + ".obvault")
+        guard let shown = model.projects.first else { return check(false, "no project") }
+        do {
+            _ = try model.store.importJson(json: String(contentsOf: data, encoding: .utf8), mode: .merge)
+            model.reload()
+            for step in ["adopt", "share"] {
+                secrets.lockAll()
+                model.destination = .project(shown.id)
+                await LockChecks.pause()
+                if step == "share" {
+                    try FileManager.default.removeItem(at: folder)
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                } else {
+                    try await secrets.unlock(shown.id, password: password, keyFile: nil)
+                }
+                try? FileManager.default.removeItem(at: vault)
+                try FileManager.default.copyItem(at: sample, to: vault)
+                model.destination = .project(id)
+                model.projectTab = .secrets
+                await LockChecks.pause()
+                await capture(main, step)
+                LockChecks.fill(main, [ownPassword])
+                await LockChecks.pause()
+                LockChecks.pressReturn(in: main)
+                await LockChecks.wait { secrets.opened[id] != nil }
+                check(secrets.opened[id]?.entries.map(\.title) == ["Server"], "a vault with its own password opens (\(step))")
+                check((secrets.recoveryKey != nil) == (step == "share"), "with a new recovery key only when its password becomes the shared one")
+                check(secrets.status[id]?.hasOwnPassword == false, "and has no password of its own then")
+            }
+            secrets.recoveryKeySaved()
+            secrets.lockAll()
+        } catch { check(false, "moving: \(error.userMessage)") }
     }
 
     /// Files KeePassXC reads too, from the core's tests (`APP_KEEPASS_SAMPLES`).
@@ -272,7 +343,7 @@ enum SecretsChecks {
             try await gate.protect(password: password, touchID: false)
             try gate.finishProtection(deletingCopy: true)
             guard let secrets = gate.model?.secrets else { return check(false, "no model") }
-            try await secrets.unlock(project.id, password: password, keyFile: nil)
+            try await secrets.unlock(project.id, password: ownPassword, keyFile: nil)
             let vault = secrets.opened[project.id]?.vault
             check(vault != nil, "secrets open in a protected store")
             gate.lock()

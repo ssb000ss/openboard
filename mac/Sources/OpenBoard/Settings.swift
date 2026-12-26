@@ -42,8 +42,9 @@ enum SettingKey {
     static let lockOnSleep = "lockOnSleep"
     /// Protection was turned on, and the person hasn't confirmed yet that they have the recovery key.
     static let recoveryKeyUnsaved = "recoveryKeyUnsaved"
-    /// Projects whose secrets got a recovery key the person hasn't said they saved.
-    static let secretsKeyUnsaved = "secretsKeyUnsaved"
+    static let secretsTouchID = "secretsTouchID"
+    /// The secrets got a recovery key, and the person hasn't said they saved it.
+    static let secretsKeyUnsaved = "secretsRecoveryKeyUnsaved"
     static let swipeBetweenProjects = "swipeBetweenProjects"
     static let themeTint = "themeTint"
     static let sidebarShowsPlanning = "sidebarShowsPlanning"
@@ -89,6 +90,7 @@ enum SettingKey {
             automaticBackups: true,
             backUpAttachments: true,
             unlockWithTouchID: true,
+            secretsTouchID: true,
             autoLock: AutoLock.standard.rawValue,
             lockOnSleep: true,
             swipeBetweenProjects: true,

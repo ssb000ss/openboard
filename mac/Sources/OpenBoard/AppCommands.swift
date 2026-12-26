@@ -78,7 +78,7 @@ struct AppCommands: Commands {
                 .disabled(model?.openSecrets == nil)
             Button("Lock Secrets") { model?.secrets.lockAll() }
                 .keyboardShortcut("l", modifiers: [.command, .shift])
-                .disabled(model?.secrets.opened.isEmpty != false)
+                .disabled(model?.secrets.vaults == nil)
             Divider()
             Button("Export Project…") { withSpace { DataTransfer.exportProject($1, from: $0) } }
                 .keyboardShortcut("e", modifiers: [.command, .option])

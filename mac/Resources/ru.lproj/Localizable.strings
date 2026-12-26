@@ -1008,7 +1008,7 @@
 "Earlier Values" = "Прежние значения";
 "Edit Entry" = "Изменить запись";
 "Edit" = "Изменить";
-"Everything is encrypted again with a new key, and you get a new recovery key. Older backups still open with the old password." = "Всё будет зашифровано заново новым ключом, и вы получите новый ключ восстановления. Прежние резервные копии открываются старым паролем.";
+"The secrets of all projects are encrypted again with a new key, and you get a new recovery key. Older backups still open with the old password." = "Доступы всех проектов будут зашифрованы заново новым ключом, и вы получите новый ключ восстановления. Прежние резервные копии открываются старым паролем.";
 "Field Name" = "Название поля";
 "Forget Earlier Values…" = "Забыть прежние значения…";
 "Forget the Earlier Values of “%@”?" = "Забыть прежние значения записи «%@»?";
@@ -1019,9 +1019,9 @@
 "Hidden" = "Скрыто";
 "Hidden text of several lines" = "Скрытый текст из нескольких строк";
 "Hide" = "Скрыть";
-"It opens these secrets if you forget the password or lose the key file. It is shown only now, so write it down or keep it somewhere else that is safe. Changing the password makes a new one." = "Он откроет эти доступы, если вы забудете пароль или потеряете файл-ключ. Он показывается только сейчас, поэтому запишите его или сохраните в другом надёжном месте. При смене пароля создаётся новый.";
+"It opens the secrets of all projects if you forget the password or lose the key file. It is shown only now, so write it down or keep it somewhere else that is safe. Changing the password makes a new one." = "Он откроет доступы всех проектов, если вы забудете пароль или потеряете файл-ключ. Он показывается только сейчас, поэтому запишите его или сохраните в другом надёжном месте. При смене пароля создаётся новый.";
 "Its entries aren’t deleted. They go to the group it is in." = "Записи не удалятся: они перейдут в группу уровнем выше.";
-"Keep Secrets for %@" = "Доступы проекта %@";
+"Keep Your Secrets Here" = "Храните доступы здесь";
 "Keep it apart from this Mac, on a USB stick for example, and keep a copy. Without it the password alone opens nothing." = "Храните его отдельно от этого Mac, например на флешке, и сделайте копию. Без него один пароль ничего не откроет.";
 "Leave out look-alikes, like l and 1" = "Без похожих символов, например l и 1";
 "Length: %lld" = "Длина: %lld";
@@ -1047,7 +1047,7 @@
 "Only encrypted backups made before keep it." = "Останется только в зашифрованных резервных копиях, сделанных раньше.";
 "Other Secret" = "Другой секрет";
 "Passphrase" = "Парольная фраза";
-"Passwords, keys, and servers of this project, encrypted with a password of their own. Agents, search, and exports never see them. Without the password and the recovery key nobody can open them, not even you." = "Пароли, ключи и серверы этого проекта, зашифрованные отдельным паролем. Агенты, поиск и экспорт их не видят. Без пароля и ключа восстановления их не откроет никто, даже вы.";
+"Passwords, keys, and servers of your projects. One password opens the secrets of all of them. Agents, search, and exports never see them. Without the password and the recovery key nobody can open them, not even you." = "Пароли, ключи и серверы ваших проектов. Один пароль открывает доступы всех проектов. Агенты, поиск и экспорт их не видят. Без пароля и ключа восстановления их не откроет никто, даже вы.";
 "Private key" = "Закрытый ключ";
 "Remove Field" = "Убрать поле";
 "Rename Group" = "Переименовать группу";
@@ -1055,6 +1055,15 @@
 "Search secrets" = "Поиск по доступам";
 "Secret value" = "Секретное значение";
 "Secret" = "Секрет";
+"Enter it once. After that they open together with those of the other projects." = "Введите его один раз. Потом они будут открываться вместе с доступами остальных проектов.";
+"Enter the password of this project. From then on it opens the secrets of all projects, and you get a new recovery key." = "Введите пароль этого проекта. Дальше он будет открывать доступы всех проектов, и вы получите новый ключ восстановления.";
+"One password opens the secrets of all projects." = "Один пароль открывает доступы всех проектов.";
+"Open secrets with Touch ID" = "Открывать доступы с Touch ID";
+"Open with the Recovery Key" = "Открыть ключом восстановления";
+"Secrets Are Locked" = "Доступы заблокированы";
+"Secrets of %@ Have Their Own Password" = "У доступов проекта %@ свой пароль";
+"Works after you open them with the password once. If they need a key file too, Touch ID isn’t used." = "Заработает после того, как вы один раз откроете их паролем. Если к паролю нужен ещё и файл-ключ, Touch ID не используется.";
+"open your secrets" = "открыть ваши доступы";
 "Secrets of %@ Are Locked" = "Доступы проекта %@ заблокированы";
 "Secrets" = "Доступы";
 "Server" = "Сервер";

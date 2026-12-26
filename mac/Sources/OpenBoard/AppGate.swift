@@ -355,7 +355,7 @@ final class AppGate {
         }
     }
 
-    private static func confirmWithTouchID(_ reason: String) async throws -> Bool {
+    static func confirmWithTouchID(_ reason: String) async throws -> Bool {
         let context = LAContext()
         // No button of its own for the password: the field is right there.
         context.localizedFallbackTitle = ""

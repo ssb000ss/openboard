@@ -176,7 +176,7 @@ private struct TabActions: View {
                         .glassButton(circle: true)
                         .help("Import from KeePass… (⌥⌘I)")
                         .accessibilityLabel("Import from KeePass…")
-                    Button { model.secretsDialog = .changePassword(projectID: project.id) } label: { Image(systemName: "key.horizontal") }
+                    Button { model.secretsDialog = .changePassword } label: { Image(systemName: "key.horizontal") }
                         .glassButton(circle: true)
                         .help("Change Password…")
                         .accessibilityLabel("Change Password…")

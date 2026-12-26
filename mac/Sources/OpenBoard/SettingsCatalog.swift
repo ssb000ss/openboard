@@ -196,6 +196,9 @@ extension SettingEntry {
     static let unlockWithTouchID = SettingEntry(
         id: SettingKey.unlockWithTouchID, pane: .security, title: String(localized: "Unlock with Touch ID"),
         keywords: String(localized: "fingerprint biometrics"))
+    static let secretsTouchID = SettingEntry(
+        id: SettingKey.secretsTouchID, pane: .security, title: String(localized: "Open secrets with Touch ID"),
+        keywords: String(localized: "fingerprint biometrics"))
     static let autoLock = SettingEntry(
         id: SettingKey.autoLock, pane: .security, title: String(localized: "Lock when the Mac isn’t used"),
         keywords: String(localized: "auto idle timeout minutes") + " " + options(AutoLock.self, \.title))
@@ -229,7 +232,7 @@ extension SettingEntry {
         sidebarAutoHides, themeTint, swipeBetweenProjects, sidebarShowsPlanning,
         cardStyle, showTaskID, showPriority, showLabels, showDueDate, showModule, showBacklogColumn, swimlanes, doneWindow,
         dataFile, automaticBackups, backUpAttachments, lastBackup, transfer,
-        protection, unlockWithTouchID, autoLock, lockOnSleep,
+        protection, unlockWithTouchID, autoLock, lockOnSleep, secretsTouchID,
         appIconLook, appIcon,
     ]
 }

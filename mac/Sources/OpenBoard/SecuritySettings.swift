@@ -8,6 +8,7 @@ struct SecuritySettings: View {
     @AppStorage(SettingKey.unlockWithTouchID) private var unlocksWithTouchID = true
     @AppStorage(SettingKey.autoLock) private var autoLock = AutoLock.standard
     @AppStorage(SettingKey.lockOnSleep) private var locksOnSleep = true
+    @AppStorage(SettingKey.secretsTouchID) private var opensSecretsWithTouchID = true
     @ViewState private var problem: String?
     @ViewState private var isDeletingCopies = false
 
@@ -28,6 +29,7 @@ struct SecuritySettings: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+            if AppGate.hasTouchID { secretsSection }
         }
         .formStyle(.grouped)
         .sheet(item: Bindable(gate).passwordForm) { PasswordForm(gate: gate, purpose: $0) }
@@ -35,6 +37,23 @@ struct SecuritySettings: View {
             Button("OK") {}
         } message: {
             Text(problem ?? "")
+        }
+    }
+
+    private var secretsSection: some View {
+        Section {
+            Toggle(SettingEntry.secretsTouchID.title, isOn: Binding(
+                get: { opensSecretsWithTouchID },
+                set: { isOn in
+                    do { try gate.model?.secrets.setTouchID(isOn) } catch { problem = error.userMessage }
+                }
+            ))
+            .disabled(gate.model == nil)
+            .settingAnchor(.secretsTouchID)
+        } footer: {
+            Text("Works after you open them with the password once. If they need a key file too, Touch ID isn’t used.")
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

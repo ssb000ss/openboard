@@ -1,8 +1,8 @@
 //! The vault's file: a readable header, then everything else encrypted.
 //!
-//! The contents are encrypted with a random key (XChaCha20-Poly1305). The header holds that key twice:
-//! under one derived from the password and the key file (Argon2id), and under one derived from the
-//! recovery key. The whole header is authenticated with the contents, so nothing in it can be changed
+//! The contents are encrypted with a random key (XChaCha20-Poly1305). The header holds that key, encrypted
+//! with the one all projects share (`shared.rs`), or in older files twice: under one derived from a password
+//! and a key file (Argon2id), and under one derived from a recovery key. The whole header is authenticated with the contents, so nothing in it can be changed
 //! unnoticed. Contents are padded, so their size says little about them.
 
 use std::fs::{self, File};
@@ -19,7 +19,7 @@ use crate::keys::{self, RecoveryKey, fill_random, from_hex, to_hex};
 use crate::sealed;
 
 const MAGIC: &[u8; 8] = b"OBVAULT1";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 const NONCE_BYTES: usize = 24;
 /// Argon2id's cost, saved with each vault: 256 MiB and 4 passes, about a second.
 #[cfg(not(test))]
@@ -85,12 +85,40 @@ pub(super) fn write_key_file(path: &Path) -> Result<(), CoreError> {
     Ok(file.sync_all()?)
 }
 
+/// What a vault's file starts with, by what opens it.
 #[derive(Clone, Serialize, Deserialize)]
-pub(super) struct Header {
+#[serde(untagged)]
+pub(super) enum Header {
+    /// A password of its own, as every vault had at first.
+    Own(OwnHeader),
+    /// The key all projects share (`shared.rs`).
+    Shared(SharedHeader),
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub(super) struct OwnHeader {
     version: u32,
     /// New with every key.
     id: String,
     project: String,
+    #[serde(flatten)]
+    pub opened_by: ByPerson,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub(super) struct SharedHeader {
+    version: u32,
+    /// New with every key.
+    id: String,
+    project: String,
+    /// The id of the shared key.
+    pub shared: String,
+    by_shared: Wrapped,
+}
+
+/// A key that a password, with a key file maybe, and a recovery key open.
+#[derive(Clone, Serialize, Deserialize)]
+pub(super) struct ByPerson {
     memory_kib: u32,
     passes: u32,
     salt: String,
@@ -101,19 +129,19 @@ pub(super) struct Header {
 
 /// The vault's key, encrypted with another one.
 #[derive(Clone, Serialize, Deserialize)]
-struct Wrapped {
+pub(super) struct Wrapped {
     nonce: String,
     key: String,
 }
 
 impl Wrapped {
-    fn new(key: &Key, with: &Key, about: &str) -> Result<Self, CoreError> {
+    pub fn new(key: &Key, with: &Key, about: &str) -> Result<Self, CoreError> {
         let (nonce, sealed) = encrypt(with, key.as_slice(), about.as_bytes())?;
         Ok(Self { nonce: to_hex(&nonce), key: to_hex(&sealed) })
     }
 
     /// `None` when `with` isn't the right key.
-    fn open(&self, with: &Key, about: &str) -> Result<Option<Key>, CoreError> {
+    pub fn open(&self, with: &Key, about: &str) -> Result<Option<Key>, CoreError> {
         let nonce: [u8; NONCE_BYTES] =
             from_hex(&self.nonce).and_then(|nonce| nonce.try_into().ok()).ok_or_else(damaged)?;
         let sealed = from_hex(&self.key).ok_or_else(damaged)?;
@@ -127,47 +155,99 @@ impl Wrapped {
     }
 }
 
-impl Header {
-    /// A new vault key, and the header and recovery key that go with it.
-    pub fn new(project: &str, secret: &Secret, needs_key_file: bool) -> Result<(Self, Key, RecoveryKey), CoreError> {
-        let mut key = Key::default();
-        fill_random(key.as_mut_slice())?;
+pub(super) fn new_key() -> Result<Key, CoreError> {
+    let mut key = Key::default();
+    fill_random(key.as_mut_slice())?;
+    Ok(key)
+}
+
+impl ByPerson {
+    /// Encrypts `key`, whose id is `id`, for `secret` and a new recovery key.
+    pub fn new(key: &Key, id: &str, secret: &Secret, needs_key_file: bool) -> Result<(Self, RecoveryKey), CoreError> {
         let mut salt = [0; 16];
         fill_random(&mut salt)?;
-        let id = uuid::Uuid::new_v4().to_string();
         let recovery = RecoveryKey::generate()?;
         let by_password = keys::derive(&secret.0, &salt, MEMORY_KIB, PASSES)?;
         let by_recovery = recovery.key_for(RECOVERY_PURPOSE)?;
-        let header = Self {
-            version: VERSION,
-            project: project.to_string(),
+        let opened_by = Self {
             memory_kib: MEMORY_KIB,
             passes: PASSES,
             salt: to_hex(&salt),
             needs_key_file,
-            by_password: Wrapped::new(&key, &by_password, &about("password", &id))?,
-            by_recovery: Wrapped::new(&key, &by_recovery, &about("recovery", &id))?,
-            id,
+            by_password: Wrapped::new(key, &by_password, &about("password", id))?,
+            by_recovery: Wrapped::new(key, &by_recovery, &about("recovery", id))?,
         };
-        Ok((header, key, recovery))
+        Ok((opened_by, recovery))
     }
 
-    pub fn open(&self, secret: &Secret) -> Result<Key, CoreError> {
+    pub fn open(&self, id: &str, secret: &Secret) -> Result<Key, CoreError> {
         if self.memory_kib > MOST_MEMORY_KIB || self.passes > MOST_PASSES {
             return Err(damaged());
         }
         let salt = from_hex(&self.salt).filter(|salt| salt.len() == 16).ok_or_else(damaged)?;
         let with = keys::derive(&secret.0, &salt, self.memory_kib, self.passes)?;
-        self.by_password.open(&with, &about("password", &self.id))?.ok_or_else(|| {
+        self.by_password.open(&with, &about("password", id))?.ok_or_else(|| {
             CoreError::invalid(if self.needs_key_file { "Wrong password or key file." } else { "Wrong password." })
         })
     }
 
-    pub fn recover(&self, recovery: &RecoveryKey) -> Result<Key, CoreError> {
+    pub fn recover(&self, id: &str, recovery: &RecoveryKey) -> Result<Key, CoreError> {
         let with = recovery.key_for(RECOVERY_PURPOSE)?;
         self.by_recovery
-            .open(&with, &about("recovery", &self.id))?
+            .open(&with, &about("recovery", id))?
             .ok_or_else(|| CoreError::invalid("This recovery key belongs to other data."))
+    }
+}
+
+impl OwnHeader {
+    /// Nothing makes these any more, but there are some on disks and in backups.
+    #[cfg(test)]
+    pub fn new(project: &str, secret: &Secret, needs_key_file: bool) -> Result<(Self, Key, RecoveryKey), CoreError> {
+        let (id, key) = (uuid::Uuid::new_v4().to_string(), new_key()?);
+        let (opened_by, recovery) = ByPerson::new(&key, &id, secret, needs_key_file)?;
+        Ok((Self { version: 1, id, project: project.to_string(), opened_by }, key, recovery))
+    }
+
+    pub fn open(&self, secret: &Secret) -> Result<Key, CoreError> {
+        self.opened_by.open(&self.id, secret)
+    }
+
+    pub fn recover(&self, recovery: &RecoveryKey) -> Result<Key, CoreError> {
+        self.opened_by.recover(&self.id, recovery)
+    }
+}
+
+impl SharedHeader {
+    /// A new vault key, encrypted with the shared one.
+    pub fn new(project: &str, shared: &str, with: &Key) -> Result<(Self, Key), CoreError> {
+        let (id, key) = (uuid::Uuid::new_v4().to_string(), new_key()?);
+        let by_shared = Wrapped::new(&key, with, &about("shared", &id))?;
+        Ok((Self { version: VERSION, id, project: project.to_string(), shared: shared.to_string(), by_shared }, key))
+    }
+
+    pub fn open(&self, with: &Key) -> Result<Key, CoreError> {
+        self.by_shared.open(with, &about("shared", &self.id))?.ok_or_else(damaged)
+    }
+}
+
+impl Header {
+    fn parse(bytes: &[u8]) -> Result<Self, CoreError> {
+        #[derive(Deserialize)]
+        struct Version {
+            version: u32,
+        }
+        let version: Version = serde_json::from_slice(bytes).map_err(|_| damaged())?;
+        if version.version > VERSION {
+            return Err(newer());
+        }
+        serde_json::from_slice(bytes).map_err(|_| damaged())
+    }
+
+    fn project(&self) -> &str {
+        match self {
+            Self::Own(header) => &header.project,
+            Self::Shared(header) => &header.project,
+        }
     }
 }
 
@@ -183,16 +263,7 @@ pub(super) struct Sealed {
 impl Sealed {
     /// `None` when there is no file.
     pub fn read(path: &Path, project: &str) -> Result<Option<Self>, CoreError> {
-        let file = match File::open(path) {
-            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
-            file => file?,
-        };
-        let mut bytes = Vec::new();
-        file.take(MOST_FILE_BYTES + 1).read_to_end(&mut bytes)?;
-        if bytes.len() as u64 > MOST_FILE_BYTES {
-            return Err(damaged());
-        }
-        Self::parse(&bytes, project).map(Some)
+        read_bytes(path)?.map(|bytes| Self::parse(&bytes, project)).transpose()
     }
 
     fn parse(bytes: &[u8], project: &str) -> Result<Self, CoreError> {
@@ -204,11 +275,8 @@ impl Sealed {
         }
         let (header, rest) = rest.split_at_checked(size).ok_or_else(damaged)?;
         let (nonce, contents) = rest.split_first_chunk::<NONCE_BYTES>().ok_or_else(damaged)?;
-        let header: Header = serde_json::from_slice(header).map_err(|_| damaged())?;
-        if header.version > VERSION {
-            return Err(CoreError::Storage { message: "The secrets were written by a newer OpenBoard.".to_string() });
-        }
-        if header.project != project {
+        let header = Header::parse(header)?;
+        if header.project() != project {
             return Err(CoreError::Storage { message: "These secrets belong to another project.".to_string() });
         }
         let start = bytes[..MAGIC.len() + 4 + size].to_vec();
@@ -219,6 +287,20 @@ impl Sealed {
     pub fn open(&self, key: &Key) -> Option<Zeroizing<Vec<u8>>> {
         decrypt(key, self.nonce, &self.contents, &self.start)
     }
+}
+
+/// A whole file; `None` when there is none.
+pub(super) fn read_bytes(path: &Path) -> Result<Option<Vec<u8>>, CoreError> {
+    let file = match File::open(path) {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        file => file?,
+    };
+    let mut bytes = Vec::new();
+    file.take(MOST_FILE_BYTES + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MOST_FILE_BYTES {
+        return Err(damaged());
+    }
+    Ok(Some(bytes))
 }
 
 /// Encrypts `contents` and puts them in the place of `path` in one step.
@@ -235,12 +317,15 @@ pub(super) fn write(path: &Path, header: &Header, key: &Key, contents: &[u8]) ->
     if (start.len() + nonce.len() + sealed.len()) as u64 > MOST_FILE_BYTES {
         return Err(CoreError::invalid("That's too much for a project's secrets: they take at most 64 MB."));
     }
+    put(path, &[&start, &nonce, &sealed])
+}
+
+/// Writes `parts` to the file at `path` in one step, for its owner only.
+pub(super) fn put(path: &Path, parts: &[&[u8]]) -> Result<(), CoreError> {
     sealed::replace(path, |file| {
         #[cfg(unix)]
         file.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o600))?;
-        file.write_all(&start)?;
-        file.write_all(&nonce)?;
-        Ok(file.write_all(&sealed)?)
+        Ok(parts.iter().try_for_each(|part| file.write_all(part))?)
     })?;
     // The rename itself reaches the disk with the folder. Windows can't open one to do that.
     #[cfg(unix)]
@@ -289,6 +374,10 @@ fn about(way: &str, id: &str) -> String {
 
 pub(super) fn damaged() -> CoreError {
     CoreError::Storage { message: "The file with the secrets is damaged. Restore it from a backup.".to_string() }
+}
+
+pub(super) fn newer() -> CoreError {
+    CoreError::Storage { message: "The secrets were written by a newer OpenBoard.".to_string() }
 }
 
 pub(super) fn unwritable(error: impl std::fmt::Display) -> CoreError {

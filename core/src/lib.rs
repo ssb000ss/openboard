@@ -42,8 +42,8 @@ pub use search::SearchResults;
 pub use store::ProjectStore;
 pub use transfer::{BundleSummary, ImportMode, ImportSummary};
 pub use vault::{
-    NewVault, PasswordRules, Vault, VaultCode, VaultEntry, VaultField, VaultFieldKind, VaultKind, VaultPastValue,
-    VaultStatus, create_vault_key_file, generate_password,
+    NewVaults, PasswordRules, Vault, VaultAccess, VaultCode, VaultEntry, VaultField, VaultFieldKind, VaultKind,
+    VaultPastValue, VaultStatus, Vaults, VaultsStatus, create_vault_key_file, generate_password,
 };
 
 /// The `openboard` command, for the app's executable when it starts under that name.

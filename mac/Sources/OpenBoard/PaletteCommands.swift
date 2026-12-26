@@ -106,7 +106,7 @@ struct PaletteCommand: Identifiable {
                 commands.append(PaletteCommand(id: "import-secrets", title: String(localized: "Import from KeePass…"), symbol: "square.and.arrow.down",
                                                shortcut: "⌥⌘I", keywords: String(localized: "password key import kdbx")) { $0.importSecrets() })
             }
-            if !model.secrets.opened.isEmpty {
+            if model.secrets.vaults != nil {
                 commands.append(PaletteCommand(id: "lock-secrets", title: String(localized: "Lock Secrets"), symbol: "lock", shortcut: "⇧⌘L",
                                                keywords: String(localized: "password key")) { $0.secrets.lockAll() })
             }

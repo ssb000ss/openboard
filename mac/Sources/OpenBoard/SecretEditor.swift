@@ -282,7 +282,7 @@ struct SecretsDialogs: ViewModifier {
     private func sheet(_ dialog: SecretsDialog) -> some View {
         switch dialog {
         case .edit(let entry, let projectID): SecretEditor(model: model, projectID: projectID, entry: entry)
-        case .changePassword(let projectID): SecretsPasswordSheet(secrets: model.secrets, projectID: projectID)
+        case .changePassword: SecretsPasswordSheet(secrets: model.secrets)
         case .importKeePass(let path, let projectID): SecretsImportSheet(secrets: model.secrets, projectID: projectID, path: path)
         case .newGroup(let parent, let projectID): SecretGroupSheet(model: model, projectID: projectID, parent: parent, path: nil)
         case .renameGroup(let path, let projectID):
@@ -328,7 +328,7 @@ extension AppModel {
     /// The open vault of the project on screen, if any.
     var openSecrets: (project: Project, opened: Secrets.Opened)? {
         guard projectTab == .secrets, let project = selectedProject, let opened = secrets.opened[project.id],
-              secrets.recoveryKeys[project.id] == nil
+              secrets.recoveryKey == nil
         else { return nil }
         return (project, opened)
     }
